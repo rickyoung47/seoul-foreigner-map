@@ -64,7 +64,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.SEOUL_API_KEY) return jsonResponse({ error: 'Population service is not configured.' }, 503);
 
   const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/population', request.url).toString(), { method: 'GET' });
+  const cacheKey = new Request(new URL('/api/population?schema=2', request.url).toString(), { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
