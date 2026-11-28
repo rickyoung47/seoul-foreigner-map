@@ -1,5 +1,4 @@
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
-const hourSlider = document.querySelector('#hour-slider');
 const mapElement = document.querySelector('#map');
 const populationLayerStyles = {
   missing: { color: '#aebcc8', fillColor: '#e6ebef', fillOpacity: 0.56, weight: 0.72 },
@@ -8,16 +7,15 @@ const populationLayerStyles = {
 
 let dataset;
 let map;
-let dongLayer;
-let selectedFeature;
-let totalAtHour = 0;
+let districtLayer;
+let selectedCode = null;
 
 function formatPopulation(value) {
   return value == null ? '자료 없음' : numberFormat.format(Math.round(value));
 }
 
-function valueFor(feature, hour) {
-  return dataset.population[feature.properties.code]?.[hour] ?? null;
+function populationFor(feature) {
+  return dataset.districts[feature.properties.code]?.population ?? null;
 }
 
 function colorFor(value, maxValue) {
@@ -31,105 +29,138 @@ function colorFor(value, maxValue) {
   return '#e6f1fb';
 }
 
-function updateSelectedPanel(feature, hour) {
-  const name = document.querySelector('#dong-name');
-  const population = document.querySelector('#dong-population');
-  const share = document.querySelector('#dong-share');
-  const message = document.querySelector('#selection-message');
-  const state = document.querySelector('#selection-state');
-  const value = valueFor(feature, hour);
-  state.textContent = 'SELECTED ADMINISTRATIVE DONG';
-  name.textContent = feature.properties.name;
-  population.textContent = formatPopulation(value);
-  share.textContent = value == null || totalAtHour === 0 ? '—' : `${(value / totalAtHour * 100).toFixed(1)}%`;
-  message.textContent = value == null
-    ? '선택 시간의 인구 자료가 공개되지 않은 행정동입니다.'
-    : `${hour}:00 기준 단기체류 외국인 추정 생활인구입니다.`;
-}
-
-function styleFeature(feature, hour, maxValue) {
-  const value = valueFor(feature, hour);
-  const isSelected = selectedFeature?.properties.code === feature.properties.code;
+function styleDistrict(feature, maxValue) {
+  const value = populationFor(feature);
+  const isSelected = selectedCode === feature.properties.code;
   return {
     color: isSelected ? '#113c68' : populationLayerStyles.outline,
     fillColor: colorFor(value, maxValue),
-    fillOpacity: isSelected ? 0.95 : 0.83,
-    weight: isSelected ? 2 : 0.85,
+    fillOpacity: isSelected ? 0.95 : 0.86,
+    weight: isSelected ? 2 : 1.2,
   };
 }
 
-function refreshMap() {
-  const hour = hourSlider.value.padStart(2, '0');
-  const values = Object.values(dataset.population)
-    .map((row) => row[hour])
-    .filter((value) => value != null);
-  const maxValue = Math.max(...values, 0);
-  totalAtHour = values.reduce((total, value) => total + value, 0);
-
-  document.querySelector('#selected-time').textContent = `${hour}:00`;
-  document.querySelector('#city-total').textContent = numberFormat.format(Math.round(totalAtHour));
-  document.querySelector('#legend-max').textContent = `${numberFormat.format(Math.round(maxValue))}명`;
-  hourSlider.style.setProperty('--slider-progress', `${Number(hour) / 23 * 100}%`);
-
-  if (dongLayer) {
-    dongLayer.setStyle((feature) => styleFeature(feature, hour, maxValue));
-    dongLayer.eachLayer((layer) => {
-      const feature = layer.feature;
-      layer.setTooltipContent(`${feature.properties.name} · ${formatPopulation(valueFor(feature, hour))}명`);
-    });
-  }
-  if (selectedFeature) updateSelectedPanel(selectedFeature, hour);
+function updateSelectedPanel() {
+  const item = selectedCode ? dataset.districts[selectedCode] : null;
+  document.querySelector('#selection-state').textContent = item ? 'SELECTED DISTRICT' : 'DISTRICT SELECTION';
+  document.querySelector('#district-name').textContent = item?.name ?? '자치구를 선택하세요';
+  document.querySelector('#district-population').textContent = item ? formatPopulation(item.population) : '—';
+  document.querySelector('#district-share').textContent = item && dataset.cityTotal
+    ? `${(item.population / dataset.cityTotal * 100).toFixed(1)}%`
+    : '—';
+  document.querySelector('#selection-message').textContent = item
+    ? `${dataset.date.slice(0, 4)}년 ${Number(dataset.date.slice(4, 6))}월 ${Number(dataset.date.slice(6, 8))}일 기준 단기체류외국인 수입니다.`
+    : '지도나 순위에서 자치구를 선택하면 해당 구의 인구를 보여드립니다.';
 }
 
-function chooseFeature(feature, layer) {
-  selectedFeature = feature;
+function selectDistrict(code, layer) {
+  selectedCode = code;
   refreshMap();
   if (layer) layer.bringToFront();
 }
 
-function initMap() {
-  map = L.map(mapElement, { zoomControl: false, scrollWheelZoom: true, preferCanvas: true });
-  L.control.zoom({ position: 'topright' }).addTo(map);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+function renderRanking() {
+  const list = Object.entries(dataset.districts)
+    .map(([code, item]) => ({ code, ...item }))
+    .sort((a, b) => b.population - a.population)
+    .slice(0, 5);
+  const max = list[0]?.population ?? 1;
+  const container = document.querySelector('#ranking-list');
+  container.replaceChildren();
 
-  const hour = hourSlider.value.padStart(2, '0');
-  const values = Object.values(dataset.population).map((row) => row[hour]).filter((value) => value != null);
-  const maxValue = Math.max(...values, 0);
-  dongLayer = L.geoJSON(dataset.features, {
-    style: (feature) => styleFeature(feature, hour, maxValue),
+  list.forEach((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `ranking-row${selectedCode === item.code ? ' is-selected' : ''}`;
+    button.setAttribute('aria-pressed', String(selectedCode === item.code));
+    button.dataset.districtCode = item.code;
+
+    const rank = document.createElement('span');
+    rank.className = 'ranking-number';
+    rank.textContent = String(index + 1).padStart(2, '0');
+    const name = document.createElement('span');
+    name.className = 'ranking-name';
+    name.textContent = item.name;
+    const track = document.createElement('span');
+    track.className = 'ranking-track';
+    const bar = document.createElement('span');
+    bar.className = 'ranking-bar';
+    bar.style.width = `${Math.max(2, item.population / max * 100)}%`;
+    track.append(bar);
+    const value = document.createElement('span');
+    value.className = 'ranking-value';
+    value.textContent = `${formatPopulation(item.population)}명`;
+    button.append(rank, name, track, value);
+    button.addEventListener('click', () => selectDistrict(item.code, findLayer(item.code)));
+    container.append(button);
+  });
+}
+
+function findLayer(code) {
+  let match = null;
+  districtLayer?.eachLayer((layer) => {
+    if (layer.feature.properties.code === code) match = layer;
+  });
+  return match;
+}
+
+function refreshMap() {
+  const items = Object.values(dataset.districts);
+  const maxValue = Math.max(...items.map((item) => item.population), 0);
+  document.querySelector('#city-total').textContent = formatPopulation(dataset.cityTotal);
+  document.querySelector('#legend-max').textContent = `${formatPopulation(maxValue)}명`;
+  document.querySelector('#data-date').textContent = `${dataset.date.slice(0, 4)}.${dataset.date.slice(4, 6)}.${dataset.date.slice(6, 8)}`;
+  document.querySelector('#summary-date').textContent = document.querySelector('#data-date').textContent;
+  document.querySelector('#ranking-date').textContent = `${dataset.date.slice(0, 4)}.${dataset.date.slice(4, 6)}.${dataset.date.slice(6, 8)} 기준`;
+
+  if (districtLayer) {
+    districtLayer.setStyle((feature) => styleDistrict(feature, maxValue));
+    districtLayer.eachLayer((layer) => {
+      const feature = layer.feature;
+      layer.setTooltipContent(`${feature.properties.name} · ${formatPopulation(populationFor(feature))}명`);
+    });
+  }
+  updateSelectedPanel();
+  renderRanking();
+}
+
+function initMap(features) {
+  map = L.map(mapElement, { zoomControl: false, scrollWheelZoom: true, preferCanvas: true, maxBoundsViscosity: 1 });
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  const maxValue = Math.max(...Object.values(dataset.districts).map((item) => item.population), 0);
+  districtLayer = L.geoJSON(features, {
+    style: (feature) => styleDistrict(feature, maxValue),
     onEachFeature(feature, layer) {
-      const value = valueFor(feature, hour);
-      layer.bindTooltip(`${feature.properties.name} · ${formatPopulation(value)}명`, { className: 'dong-tooltip', sticky: true });
+      layer.bindTooltip(`${feature.properties.name} · ${formatPopulation(populationFor(feature))}명`, { className: 'dong-tooltip', sticky: true });
       layer.on({
-        mouseover() { if (selectedFeature?.properties.code !== feature.properties.code) layer.setStyle({ weight: 1.8, color: '#2b5f8e', fillOpacity: 0.95 }); },
+        mouseover() { if (selectedCode !== feature.properties.code) layer.setStyle({ weight: 2, color: '#2b5f8e', fillOpacity: 0.96 }); },
         mouseout() { refreshMap(); },
-        click() { chooseFeature(feature, layer); },
+        click() { selectDistrict(feature.properties.code, layer); },
       });
     },
   }).addTo(map);
-  map.fitBounds(dongLayer.getBounds(), { padding: [16, 16] });
-  document.querySelector('#dong-count').textContent = new Intl.NumberFormat('ko-KR').format(Object.keys(dataset.population).length);
+  const bounds = districtLayer.getBounds();
+  map.fitBounds(bounds, { padding: [16, 16] });
+  map.setMinZoom(map.getZoom());
+  map.setMaxBounds(bounds.pad(0.015));
+  document.querySelector('#district-count').textContent = String(Object.keys(dataset.districts).length);
   refreshMap();
 }
 
 async function start() {
   const [boundariesResponse, populationResponse] = await Promise.all([
-    fetch('data/boundaries.json'),
+    fetch('data/districts.json'),
     fetch('/api/population'),
   ]);
   if (!boundariesResponse.ok || !populationResponse.ok) throw new Error('데이터를 불러오지 못했습니다.');
   const [boundaries, population] = await Promise.all([boundariesResponse.json(), populationResponse.json()]);
-  dataset = { ...population, features: boundaries.features };
-  document.querySelector('#data-date').textContent = `${dataset.date.slice(0, 4)}.${dataset.date.slice(4, 6)}.${dataset.date.slice(6, 8)}`;
-  initMap();
-  hourSlider.addEventListener('input', refreshMap);
+  dataset = population;
+  initMap(boundaries.features);
 }
 
 start().catch((error) => {
   console.error(error);
   document.querySelector('#data-date').textContent = '데이터 오류';
+  document.querySelector('#ranking-list').textContent = '최신 자료를 불러오지 못했습니다.';
   mapElement.innerHTML = '<div class="load-error">지도를 불러오지 못했습니다.<br />페이지를 새로고침해 주세요.</div>';
 });

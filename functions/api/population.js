@@ -1,13 +1,6 @@
-const SERVICE = 'SPOP_FORN_TEMP_RESD_DONG';
+const SERVICE = 'aiSe250MSpopLocalResd';
 const BASE = 'http://openapi.seoul.go.kr:8088';
-const LEGACY_CODE_MAP = {
-  '11305590': '11305595',
-  '11305600': '11305603',
-  '11305606': '11305608',
-  '11305610': '11305615',
-  '11305620': '11305625',
-  '11305630': '11305635',
-};
+const CITY_CODE = '11000';
 
 function jsonResponse(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), {
@@ -17,8 +10,9 @@ function jsonResponse(payload, status = 200, headers = {}) {
 }
 
 async function readRows(apiKey, start, end, date = '') {
-  const path = `${apiKey}/json/${SERVICE}/${start}/${end}/${date}`;
-  const response = await fetch(`${BASE}/${path}`);
+  const datePath = date ? `${date}/` : '';
+  const url = `${BASE}/${apiKey}/json/${SERVICE}/${start}/${end}/${datePath}`;
+  const response = await fetch(url);
   if (!response.ok) throw new Error('Seoul Open API request failed');
   const payload = await response.json();
   const result = payload[SERVICE];
@@ -28,11 +22,7 @@ async function readRows(apiKey, start, end, date = '') {
 
 async function loadLatest(apiKey) {
   const index = await readRows(apiKey, 1, 5);
-  const count = Number(index.list_total_count);
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error('No Seoul population records are available');
-
-  const last = await readRows(apiKey, count, count);
-  const date = last.row?.[0]?.STDR_DE_ID;
+  const date = index.row?.[0]?.STDR_DE_ID;
   if (!date) throw new Error('Could not find the latest data date');
 
   const firstPage = await readRows(apiKey, 1, 1000, date);
@@ -45,19 +35,27 @@ async function loadLatest(apiKey) {
     rows.push(...(page.row ?? []));
   }
 
-  const population = {};
+  const districts = {};
+  let cityTotal = null;
   for (const row of rows) {
-    const code = LEGACY_CODE_MAP[row.ADSTRD_CODE_SE] ?? row.ADSTRD_CODE_SE;
-    const value = Number(row.TOT_LVPOP_CO);
+    const value = Number(row.SRTPD_STAY_FRGNR_CO);
     if (!Number.isFinite(value)) continue;
-    population[code] ??= {};
-    population[code][row.TMZON_PD_SE.padStart(2, '0')] = Math.round(value * 10) / 10;
+    if (row.SIGNGU_CODE_SE === CITY_CODE) {
+      cityTotal = value;
+    } else {
+      districts[row.SIGNGU_CODE_SE] = {
+        name: row.SIGNGU_NM,
+        population: Math.round(value * 100) / 100,
+      };
+    }
   }
+
+  if (Object.keys(districts).length !== 25) throw new Error('Latest daily data does not contain all 25 districts');
 
   return {
     date,
-    hours: Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')),
-    population,
+    cityTotal: cityTotal == null ? null : Math.round(cityTotal * 100) / 100,
+    districts,
     source: '서울특별시·KT, 서울시 통신데이터',
   };
 }
@@ -76,6 +74,6 @@ export async function onRequestGet({ request, env }) {
     await cache.put(cacheKey, response.clone());
     return response;
   } catch {
-    return jsonResponse({ error: '최신 생활인구 데이터를 불러오지 못했습니다.' }, 502, { 'cache-control': 'no-store' });
+    return jsonResponse({ error: '최신 자치구별 단기체류 외국인 자료를 불러오지 못했습니다.' }, 502, { 'cache-control': 'no-store' });
   }
 }

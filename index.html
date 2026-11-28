@@ -4,17 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f8fc" />
-    <meta name="description" content="서울시 행정동별 단기체류 외국인 생활인구를 시간대별로 살펴보는 지도" />
-    <title>서울 외국인 생활인구 지도</title>
-    <link rel="preconnect" href="https://unpkg.com" />
-    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <meta name="description" content="최신 서울시 자치구별 단기체류 외국인 생활인구 지도와 순위" />
+    <title>서울 단기체류외국인 지도</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
-        <a class="brand" href="#top" aria-label="서울 외국인 생활인구 지도 홈">
+        <a class="brand" href="#top" aria-label="서울 단기체류외국인 지도 홈">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
           <span>SEOUL <b>POPULATION</b></span>
         </a>
@@ -23,58 +21,66 @@
 
       <section class="intro" id="top">
         <div>
-          <p class="eyebrow">SEOUL · FOREIGN RESIDENT POPULATION</p>
-          <h1>서울의 외국인 생활인구</h1>
-          <p class="lead">행정동을 눌러 인구를 확인하고, 시간대를 움직여 서울의 흐름을 살펴보세요.</p>
+          <p class="eyebrow">SEOUL · SHORT-TERM FOREIGN RESIDENTS</p>
+          <h1>서울의 단기체류외국인</h1>
+          <p class="lead">가장 최근 날짜의 자치구별 단기체류외국인 생활인구를 비교합니다.</p>
         </div>
-        <div class="intro-note"><span class="note-icon">↗</span><span>시간별 위치와 규모를<br />행정동 단위로 비교합니다</span></div>
+        <div class="intro-note"><span class="note-icon">◎</span><span>일별 최신 값<br />자치구 단위</span></div>
       </section>
 
-      <section class="dashboard" aria-label="외국인 생활인구 지도와 시간대 설정">
+      <section class="dashboard" aria-label="자치구별 단기체류외국인 지도와 선택 구 정보">
         <div class="map-panel">
           <div class="map-heading">
-            <div><span class="section-kicker">ADMINISTRATIVE DONG</span><h2>행정동별 외국인 인구</h2></div>
-            <div class="map-count"><b id="dong-count">—</b><span>개 동</span></div>
+            <div><span class="section-kicker">SEOUL · 25 DISTRICTS</span><h2>자치구별 단기체류외국인</h2></div>
+            <div class="map-count"><b id="district-count">25</b><span>개 구</span></div>
           </div>
           <div class="map-wrap">
-            <div id="map" aria-label="서울시 행정동별 외국인 생활인구 지도"></div>
+            <div id="map" aria-label="서울시 자치구별 단기체류외국인 지도"></div>
             <div class="map-legend" aria-label="지도 범례">
-              <div class="legend-title"><span>외국인 생활인구</span><span id="legend-max">—</span></div>
+              <div class="legend-title"><span>단기체류외국인</span><span id="legend-max">—</span></div>
               <div class="legend-ramp"><i></i><i></i><i></i><i></i><i></i></div>
               <div class="legend-labels"><span>적음</span><span>많음</span></div>
             </div>
-            <div class="map-hint"><span class="tap-icon">⌖</span> 행정동을 선택해 상세 인구 보기</div>
+            <div class="map-hint"><span class="tap-icon">⌖</span> 자치구를 선택해 인구 보기</div>
           </div>
-          <div class="map-foot"><span><i class="tiny-dot"></i> 표시 인구는 행정동 추정치입니다.</span><span>배경 지도 © OpenStreetMap</span></div>
+          <div class="map-foot"><span><i class="tiny-dot"></i> 자치구 경계만 표시</span><span>배경 지도 없음</span></div>
         </div>
 
         <aside class="side-panel">
-          <section class="time-card">
-            <div class="card-eyebrow"><span class="clock-icon">◷</span> TIME OF DAY</div>
-            <div class="time-readout"><div><span class="muted-label">선택 시간</span><strong id="selected-time">00:00</strong></div><span class="hour-chip">24시간 기준</span></div>
-            <label class="slider-label" for="hour-slider">시간대를 조절하세요</label>
-            <input id="hour-slider" class="hour-slider" type="range" min="0" max="23" step="1" value="0" aria-label="생활인구 시간대 선택" />
-            <div class="slider-ticks"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>23시</span></div>
-            <div class="city-total"><div><span>서울 전체</span><small>선택 시간 기준</small></div><strong><span id="city-total">—</span><small>명</small></strong></div>
+          <section class="summary-card">
+            <div class="card-eyebrow"><span class="clock-icon">◷</span> LATEST DAILY DATA</div>
+            <p class="muted-label">서울 전체 단기체류외국인</p>
+            <div class="city-total"><strong><span id="city-total">—</span><small>명</small></strong></div>
+            <p class="summary-date">기준일 <b id="summary-date">—</b></p>
           </section>
 
           <section class="selected-card" aria-live="polite">
-            <div class="selection-top"><span class="selection-mark"><span></span></span><span id="selection-state">MAP SELECTION</span></div>
-            <p class="muted-label">선택한 행정동</p>
-            <h2 id="dong-name">행정동을 선택하세요</h2>
-            <div class="selected-value"><strong id="dong-population">—</strong><span>명</span></div>
+            <div class="selection-top"><span class="selection-mark"><span></span></span><span id="selection-state">DISTRICT SELECTION</span></div>
+            <p class="muted-label">선택한 자치구</p>
+            <h2 id="district-name">자치구를 선택하세요</h2>
+            <div class="selected-value"><strong id="district-population">—</strong><span>명</span></div>
             <div class="selection-rule"></div>
-            <div class="selected-meta"><span>서울 전체 대비</span><b id="dong-share">—</b></div>
-            <p id="selection-message" class="selection-message">지도에서 영역을 누르면<br />해당 동의 인구를 보여드립니다.</p>
+            <div class="selected-meta"><span>서울 전체 대비</span><b id="district-share">—</b></div>
+            <p id="selection-message" class="selection-message">지도나 순위에서 자치구를 선택하면<br />해당 구의 인구를 보여드립니다.</p>
           </section>
 
-          <div class="method-note"><span class="info-icon">i</span><p>중국 국적과 중국 외 국적의 단기체류 외국인을 합한 <b>총 생활인구</b>입니다. 소수점은 명 단위로 반올림해 표시합니다.</p></div>
+          <div class="method-note"><span class="info-icon">i</span><p>일별 단기체류외국인 수입니다. 이 API는 외국인 인구의 시간대별 주간·야간 값을 제공하지 않습니다.</p></div>
         </aside>
       </section>
 
+      <section class="ranking-panel" aria-labelledby="ranking-title">
+        <div class="ranking-heading">
+          <div><span class="section-kicker">DAILY RANKING</span><h2 id="ranking-title">단기체류외국인이 많은 자치구 TOP 5</h2></div>
+          <span class="ranking-date" id="ranking-date">최신 기준일</span>
+        </div>
+        <div id="ranking-list" class="ranking-list" aria-live="polite">
+          <p class="ranking-loading">순위를 불러오는 중입니다.</p>
+        </div>
+      </section>
+
       <footer class="page-footer">
-        <div><b>자료 출처</b><span>서울특별시·KT, 서울시 통신데이터 · 행정동 단위 서울 생활인구(단기체류 외국인)</span></div>
-        <p>출처 표시 조건에 따라 작성했습니다. 집계·시각화 데이터이며 개인을 식별하지 않습니다.</p>
+        <div><b>자료 출처</b><span>서울특별시·KT, 서울시 통신데이터 · AI친화 서울 생활인구(250m)</span></div>
+        <p>단기체류외국인 수만 표시합니다. 추정치이며 개인 식별 정보가 아닙니다.</p>
       </footer>
     </main>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
