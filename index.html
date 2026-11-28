@@ -6,7 +6,6 @@
     <meta name="theme-color" content="#f5f8fc" />
     <meta name="description" content="최신 서울시 자치구별 단기체류 외국인 생활인구 지도와 순위" />
     <title>서울 단기체류외국인 지도</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -23,9 +22,9 @@
         <div>
           <p class="eyebrow">SEOUL · SHORT-TERM FOREIGN RESIDENTS</p>
           <h1>서울의 단기체류외국인</h1>
-          <p class="lead">가장 최근 날짜의 자치구별 단기체류외국인 생활인구를 비교합니다.</p>
+          <p class="lead">최신 일별 값과 시간대별 주간·야간 합계를 자치구별로 확인하세요.</p>
         </div>
-        <div class="intro-note"><span class="note-icon">◎</span><span>일별 최신 값<br />자치구 단위</span></div>
+        <div class="intro-note"><span class="note-icon">◎</span><span>지도 값은 일별 최신치<br />경계는 자치구 기준</span></div>
       </section>
 
       <section class="dashboard" aria-label="자치구별 단기체류외국인 지도와 선택 구 정보">
@@ -41,14 +40,14 @@
               <div class="legend-ramp"><i></i><i></i><i></i><i></i><i></i></div>
               <div class="legend-labels"><span>적음</span><span>많음</span></div>
             </div>
-            <div class="map-hint"><span class="tap-icon">⌖</span> 자치구를 선택해 인구 보기</div>
+            <div class="map-hint">자치구를 선택해 인구 보기</div>
           </div>
           <div class="map-foot"><span><i class="tiny-dot"></i> 자치구 경계만 표시</span><span>배경 지도 없음</span></div>
         </div>
 
         <aside class="side-panel">
           <section class="summary-card">
-            <div class="card-eyebrow"><span class="clock-icon">◷</span> LATEST DAILY DATA</div>
+            <div class="card-eyebrow">LATEST DAILY DATA</div>
             <p class="muted-label">서울 전체 단기체류외국인</p>
             <div class="city-total"><strong><span id="city-total">—</span><small>명</small></strong></div>
             <p class="summary-date">기준일 <b id="summary-date">—</b></p>
@@ -58,13 +57,15 @@
             <div class="selection-top"><span class="selection-mark"><span></span></span><span id="selection-state">DISTRICT SELECTION</span></div>
             <p class="muted-label">선택한 자치구</p>
             <h2 id="district-name">자치구를 선택하세요</h2>
-            <div class="selected-value"><strong id="district-population">—</strong><span>명</span></div>
+            <div class="selected-value"><strong id="district-population">—</strong><span>명 · 일별</span></div>
             <div class="selection-rule"></div>
             <div class="selected-meta"><span>서울 전체 대비</span><b id="district-share">—</b></div>
-            <p id="selection-message" class="selection-message">지도나 순위에서 자치구를 선택하면<br />해당 구의 인구를 보여드립니다.</p>
+            <div class="period-values">
+              <div><span>주간 합계</span><b id="district-day">—</b></div>
+              <div><span>야간 합계</span><b id="district-night">—</b></div>
+            </div>
+            <p id="selection-message" class="selection-message">지도나 순위에서 자치구를 선택하면 인구를 보여드립니다.</p>
           </section>
-
-          <div class="method-note"><span class="info-icon">i</span><p>일별 단기체류외국인 수입니다. 이 API는 외국인 인구의 시간대별 주간·야간 값을 제공하지 않습니다.</p></div>
         </aside>
       </section>
 
@@ -73,17 +74,28 @@
           <div><span class="section-kicker">DAILY RANKING</span><h2 id="ranking-title">단기체류외국인이 많은 자치구 TOP 5</h2></div>
           <span class="ranking-date" id="ranking-date">최신 기준일</span>
         </div>
-        <div id="ranking-list" class="ranking-list" aria-live="polite">
-          <p class="ranking-loading">순위를 불러오는 중입니다.</p>
+        <div id="ranking-list" class="ranking-list" aria-live="polite"><p class="ranking-loading">순위를 불러오는 중입니다.</p></div>
+      </section>
+
+      <section class="daypart-panel" aria-labelledby="daypart-title">
+        <div class="ranking-heading">
+          <div><span class="section-kicker">HOURLY SUM</span><h2 id="daypart-title">자치구별 주간·야간 단기체류외국인 합계</h2></div>
+          <span class="ranking-date" id="period-date">시간대별 자료 불러오는 중</span>
+        </div>
+        <p class="daypart-explainer">주간은 09–18시(10개 시간대), 야간은 19–08시(14개 시간대)의 행정동별 단기체류외국인 인구를 더한 값입니다.</p>
+        <div class="table-scroll">
+          <table class="daypart-table">
+            <thead><tr><th scope="col">자치구</th><th scope="col">주간 합계</th><th scope="col">야간 합계</th></tr></thead>
+            <tbody id="daypart-rows"><tr><td colspan="3" class="table-status">시간대별 자료를 불러오는 중입니다.</td></tr></tbody>
+          </table>
         </div>
       </section>
 
       <footer class="page-footer">
-        <div><b>자료 출처</b><span>서울특별시·KT, 서울시 통신데이터 · AI친화 서울 생활인구(250m)</span></div>
-        <p>단기체류외국인 수만 표시합니다. 추정치이며 개인 식별 정보가 아닙니다.</p>
+        <div><b>자료 출처</b><span>서울특별시·KT, 서울시 통신데이터 · 단기체류외국인 생활인구</span></div>
+        <p>일별 지도와 시간대별 합계는 각각 해당 API의 최신 제공 기준일을 표시합니다.</p>
       </footer>
     </main>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
