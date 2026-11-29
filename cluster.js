@@ -1,5 +1,5 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const PERMUTATIONS = 999;
+const PERMUTATIONS = 9999;
 const SIGNIFICANCE = 0.05;
 const valueFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
@@ -162,7 +162,7 @@ function applyFdr(localResults) {
   for (const item of localResults) item.significant = cutoff > 0 && item.pValue <= cutoff;
 }
 
-function analyzeMoran(values, queenNeighbors, seed) {
+async function analyzeMoran(values, queenNeighbors, seed) {
   const featureIndices = values.map((value, index) => Number.isFinite(value) ? index : -1).filter((index) => index >= 0);
   const n = featureIndices.length;
   if (n < 3) return { moranI: null, pValue: null, localByFeature: new Map(), hotspots: new Set(), sampleSize: n };
@@ -211,9 +211,11 @@ function analyzeMoran(values, queenNeighbors, seed) {
   for (let permutation = 0; permutation < PERMUTATIONS; permutation += 1) {
     const randomized = shuffle(deviations, random);
     if (Math.abs(globalStatistic(randomized)) >= Math.abs(observedMoran)) globalExtreme += 1;
+    if ((permutation + 1) % 250 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   const globalP = (globalExtreme + 1) / (PERMUTATIONS + 1);
 
+  let completedLocalPermutations = 0;
   for (const local of localStatistics) {
     const neighbors = neighborsBySlot[local.slot];
     if (!neighbors.length || !Number.isFinite(local.localI)) continue;
@@ -224,6 +226,8 @@ function analyzeMoran(values, queenNeighbors, seed) {
       const lag = sampleOtherValuesMean(deviations, local.slot, neighbors.length, random, sampleMarks, permutation + 1);
       const permutedLocal = deviations[local.slot] * lag / secondMoment;
       if (Math.abs(permutedLocal) >= observedAbsolute) extreme += 1;
+      completedLocalPermutations += 1;
+      if (completedLocalPermutations % 20000 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
     }
     local.pValue = (extreme + 1) / (PERMUTATIONS + 1);
   }
@@ -533,12 +537,13 @@ function renderOverlapRows() {
   updateSelection();
 }
 
-function setClusterData() {
+async function setClusterData() {
   const lodgingValues = features.map((feature) => readMetric(String(feature.properties.code), 'lodging'));
   const tourismValues = features.map((feature) => readMetric(String(feature.properties.code), 'tourism'));
-  lodgingAnalysis = analyzeMoran(lodgingValues, adjacency, 8172401);
-  tourismAnalysis = analyzeMoran(tourismValues, adjacency, 8172402);
+  lodgingAnalysis = await analyzeMoran(lodgingValues, adjacency, 8172401);
   updateMoranCard('lodging', lodgingAnalysis, '04시 평균');
+  applyClusterColors();
+  tourismAnalysis = await analyzeMoran(tourismValues, adjacency, 8172402);
   updateMoranCard('tourism', tourismAnalysis, '14시 평균');
   applyClusterColors();
   buildOverlap(lodgingValues, tourismValues);
@@ -561,8 +566,9 @@ async function start() {
     ? `${formatDate(dates[0])}~${formatDate(dates.at(-1))} · ${dates.length}개 제공일 평균`
     : '최근 7개 제공일 평균';
   document.querySelector('#cluster-date').textContent = formatDate(comparisonData.latestDate);
+  document.querySelector('#cluster-map-period').textContent = `${period} · 공간 통계 계산 중`;
+  await setClusterData();
   document.querySelector('#cluster-map-period').textContent = period;
-  setClusterData();
   updateSelection();
 }
 
