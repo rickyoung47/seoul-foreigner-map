@@ -21,7 +21,7 @@ function applyMapTransform() {
   const minOffset = edge * (1 - mapScale) - margin;
   mapOffsetX = Math.min(margin, Math.max(minOffset, mapOffsetX));
   mapOffsetY = Math.min(margin, Math.max(minOffset, mapOffsetY));
-  mapGroup.setAttribute('transform', `translate(${mapOffsetX} ${mapOffsetY}) scale(${mapScale})`);
+  mapGroup.setAttribute('transform', `matrix(${mapScale} 0 0 ${mapScale} ${mapOffsetX} ${mapOffsetY})`);
 }
 
 function resetMapView() {
@@ -175,7 +175,9 @@ function buildMap(features) {
   mapOffsetX = 0;
   mapOffsetY = 0;
   mapGroup = document.createElementNS(SVG_NS, 'g');
-  mapGroup.setAttribute('class', 'map-content');
+  mapGroup.setAttribute('class', 'map-viewport');
+  const mapContent = document.createElementNS(SVG_NS, 'g');
+  mapContent.setAttribute('class', 'map-content');
 
   for (const feature of features) {
     const code = String(feature.properties.code);
@@ -199,12 +201,22 @@ function buildMap(features) {
         selectDong(code);
       }
     });
-    mapGroup.append(path);
+    mapContent.append(path);
     dongShapes.set(code, path);
   }
+  mapGroup.append(mapContent);
   svg.append(mapGroup);
-  enableMapGestures(svg);
   mapElement.replaceChildren(svg);
+  const bounds = mapContent.getBBox();
+  const fitPadding = 75;
+  const available = 900 - fitPadding * 2;
+  if (bounds.width > 0 && bounds.height > 0) {
+    const fitScale = Math.min(available / bounds.width, available / bounds.height);
+    const fitX = 450 - (bounds.x + bounds.width / 2) * fitScale;
+    const fitY = 450 - (bounds.y + bounds.height / 2) * fitScale;
+    mapContent.setAttribute('transform', `matrix(${fitScale} 0 0 ${fitScale} ${fitX} ${fitY})`);
+  }
+  enableMapGestures(svg);
   document.querySelector('#map-reset').addEventListener('click', resetMapView);
 }
 
@@ -280,11 +292,11 @@ function sumPopulationForHours(code, hours) {
   return hours.reduce((sum, hour) => sum + values[hour], 0);
 }
 
-function formatSignedPopulation(value) {
+function formatSignedPercentage(value) {
   if (!Number.isFinite(value)) return '자료 없음';
-  const rounded = Math.round(value);
-  if (rounded === 0) return '0명';
-  return `${rounded > 0 ? '+' : '−'}${numberFormat.format(Math.abs(rounded))}명`;
+  const percentage = value * 100;
+  const sign = percentage > 0 ? '+' : percentage < 0 ? '−' : '';
+  return `${sign}${Math.abs(percentage).toFixed(1)}%`;
 }
 
 function renderAggregateList(containerId, ranking, metric, maximum, difference = false) {
@@ -301,13 +313,13 @@ function renderAggregateList(containerId, ranking, metric, maximum, difference =
   ranking.forEach((item, index) => {
     const listItem = document.createElement('li');
     const button = document.createElement('button');
-    const value = difference ? item.difference : item[metric];
+    const value = difference ? item.differenceRate : item[metric];
     const barValue = Math.abs(value);
     const ratio = maximum > 0 ? barValue / maximum : 0;
     button.type = 'button';
     button.className = `aggregate-row aggregate-row--${metric}${difference && value < 0 ? ' is-negative' : ''}${selectedCode === item.code ? ' is-selected' : ''}`;
     button.setAttribute('aria-pressed', String(selectedCode === item.code));
-    button.setAttribute('aria-label', `${item.name}, ${difference ? `야간에서 주간을 뺀 차이 ${formatSignedPopulation(value)}` : `${metric === 'day' ? '주간인구' : '야간인구'} ${formatPopulation(value)}`}`);
+    button.setAttribute('aria-label', `${item.name}, ${difference ? `하루 전체 인구 대비 야간·주간 차이 비율 ${formatSignedPercentage(value)}` : `${metric === 'day' ? '주간인구' : '야간인구'} ${formatPopulation(value)}`}`);
 
     const rank = document.createElement('span');
     rank.className = 'aggregate-rank';
@@ -319,11 +331,11 @@ function renderAggregateList(containerId, ranking, metric, maximum, difference =
     track.className = 'aggregate-track';
     const bar = document.createElement('span');
     bar.className = 'aggregate-bar';
-    bar.style.width = `${Math.max(2, ratio * 100)}%`;
+    bar.style.width = `${Math.max(2, ratio * (difference ? 50 : 100))}%`;
     track.append(bar);
     const output = document.createElement('span');
     output.className = 'aggregate-value';
-    output.textContent = difference ? formatSignedPopulation(value) : formatPopulation(value);
+    output.textContent = difference ? formatSignedPercentage(value) : formatPopulation(value);
     button.append(rank, name, track, output);
     button.addEventListener('click', () => selectDong(item.code));
     listItem.append(button);
@@ -338,15 +350,17 @@ function renderAggregateCharts() {
     const code = String(feature.properties.code);
     const day = sumPopulationForHours(code, dayHours);
     const night = sumPopulationForHours(code, nightHours);
-    return { code, name: feature.properties.name, day, night, difference: Number.isFinite(day) && Number.isFinite(night) ? night - day : null };
+    const total = Number.isFinite(day) && Number.isFinite(night) ? day + night : null;
+    const differenceRate = total > 0 ? (night - day) / total : null;
+    return { code, name: feature.properties.name, day, night, total, differenceRate };
   });
   const day = rows.filter((item) => Number.isFinite(item.day)).sort((a, b) => b.day - a.day).slice(0, 5);
   const night = rows.filter((item) => Number.isFinite(item.night)).sort((a, b) => b.night - a.night).slice(0, 5);
-  const difference = rows.filter((item) => Number.isFinite(item.difference))
-    .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)).slice(0, 5);
+  const difference = rows.filter((item) => Number.isFinite(item.differenceRate))
+    .sort((a, b) => b.differenceRate - a.differenceRate).slice(0, 5);
   const maxDay = Math.max(...day.map((item) => item.day), 0);
   const maxNight = Math.max(...night.map((item) => item.night), 0);
-  const maxDifference = Math.max(...difference.map((item) => Math.abs(item.difference)), 0);
+  const maxDifference = Math.max(...difference.map((item) => Math.abs(item.differenceRate)), 0);
 
   renderAggregateList('day-ranking', day, 'day', maxDay);
   renderAggregateList('night-ranking', night, 'night', maxNight);
