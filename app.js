@@ -17,11 +17,18 @@ let suppressMapClickUntil = 0;
 function applyMapTransform() {
   if (!mapGroup) return;
   const edge = 900;
-  const margin = 100;
+  const margin = 45;
   const minOffset = edge * (1 - mapScale) - margin;
   mapOffsetX = Math.min(margin, Math.max(minOffset, mapOffsetX));
   mapOffsetY = Math.min(margin, Math.max(minOffset, mapOffsetY));
   mapGroup.setAttribute('transform', `translate(${mapOffsetX} ${mapOffsetY}) scale(${mapScale})`);
+}
+
+function resetMapView() {
+  mapScale = 1;
+  mapOffsetX = 0;
+  mapOffsetY = 0;
+  applyMapTransform();
 }
 
 function pointInSvg(event, svg) {
@@ -129,7 +136,7 @@ function makeProjector(features) {
   const ys = positions.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const viewSize = 900, padding = 42;
+  const viewSize = 900, padding = 75;
   const scale = Math.min((viewSize - padding * 2) / (maxX - minX), (viewSize - padding * 2) / (maxY - minY));
   const offsetX = (viewSize - (maxX - minX) * scale) / 2;
   const offsetY = (viewSize - (maxY - minY) * scale) / 2;
@@ -160,6 +167,7 @@ function buildMap(features) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'seoul-map');
   svg.setAttribute('viewBox', '0 0 900 900');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 행정동 경계 지도');
   const project = makeProjector(features);
@@ -197,6 +205,7 @@ function buildMap(features) {
   svg.append(mapGroup);
   enableMapGestures(svg);
   mapElement.replaceChildren(svg);
+  document.querySelector('#map-reset').addEventListener('click', resetMapView);
 }
 
 function updateSelectedDong() {
@@ -265,6 +274,86 @@ function renderRanking() {
   });
 }
 
+function sumPopulationForHours(code, hours) {
+  const values = populationData?.districts?.[code]?.values;
+  if (!Array.isArray(values) || hours.some((hour) => !Number.isFinite(values[hour]))) return null;
+  return hours.reduce((sum, hour) => sum + values[hour], 0);
+}
+
+function formatSignedPopulation(value) {
+  if (!Number.isFinite(value)) return '자료 없음';
+  const rounded = Math.round(value);
+  if (rounded === 0) return '0명';
+  return `${rounded > 0 ? '+' : '−'}${numberFormat.format(Math.abs(rounded))}명`;
+}
+
+function renderAggregateList(containerId, ranking, metric, maximum, difference = false) {
+  const container = document.querySelector(`#${containerId}`);
+  container.replaceChildren();
+  if (!ranking.length) {
+    const status = document.createElement('li');
+    status.className = 'aggregate-empty';
+    status.textContent = populationData ? '집계할 데이터가 없습니다.' : '인구 데이터를 불러오지 못했습니다.';
+    container.append(status);
+    return;
+  }
+
+  ranking.forEach((item, index) => {
+    const listItem = document.createElement('li');
+    const button = document.createElement('button');
+    const value = difference ? item.difference : item[metric];
+    const barValue = Math.abs(value);
+    const ratio = maximum > 0 ? barValue / maximum : 0;
+    button.type = 'button';
+    button.className = `aggregate-row aggregate-row--${metric}${difference && value < 0 ? ' is-negative' : ''}${selectedCode === item.code ? ' is-selected' : ''}`;
+    button.setAttribute('aria-pressed', String(selectedCode === item.code));
+    button.setAttribute('aria-label', `${item.name}, ${difference ? `야간에서 주간을 뺀 차이 ${formatSignedPopulation(value)}` : `${metric === 'day' ? '주간인구' : '야간인구'} ${formatPopulation(value)}`}`);
+
+    const rank = document.createElement('span');
+    rank.className = 'aggregate-rank';
+    rank.textContent = String(index + 1).padStart(2, '0');
+    const name = document.createElement('span');
+    name.className = 'aggregate-name';
+    name.textContent = item.name;
+    const track = document.createElement('span');
+    track.className = 'aggregate-track';
+    const bar = document.createElement('span');
+    bar.className = 'aggregate-bar';
+    bar.style.width = `${Math.max(2, ratio * 100)}%`;
+    track.append(bar);
+    const output = document.createElement('span');
+    output.className = 'aggregate-value';
+    output.textContent = difference ? formatSignedPopulation(value) : formatPopulation(value);
+    button.append(rank, name, track, output);
+    button.addEventListener('click', () => selectDong(item.code));
+    listItem.append(button);
+    container.append(listItem);
+  });
+}
+
+function renderAggregateCharts() {
+  const dayHours = Array.from({ length: 10 }, (_, index) => index + 9);
+  const nightHours = [...Array.from({ length: 9 }, (_, index) => index), ...Array.from({ length: 5 }, (_, index) => index + 19)];
+  const rows = dongFeatures.map((feature) => {
+    const code = String(feature.properties.code);
+    const day = sumPopulationForHours(code, dayHours);
+    const night = sumPopulationForHours(code, nightHours);
+    return { code, name: feature.properties.name, day, night, difference: Number.isFinite(day) && Number.isFinite(night) ? night - day : null };
+  });
+  const day = rows.filter((item) => Number.isFinite(item.day)).sort((a, b) => b.day - a.day).slice(0, 5);
+  const night = rows.filter((item) => Number.isFinite(item.night)).sort((a, b) => b.night - a.night).slice(0, 5);
+  const difference = rows.filter((item) => Number.isFinite(item.difference))
+    .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)).slice(0, 5);
+  const maxDay = Math.max(...day.map((item) => item.day), 0);
+  const maxNight = Math.max(...night.map((item) => item.night), 0);
+  const maxDifference = Math.max(...difference.map((item) => Math.abs(item.difference)), 0);
+
+  renderAggregateList('day-ranking', day, 'day', maxDay);
+  renderAggregateList('night-ranking', night, 'night', maxNight);
+  renderAggregateList('difference-ranking', difference, 'difference', maxDifference, true);
+  document.querySelector('#aggregate-date').textContent = populationData ? `${formatDate(populationData.date)} 기준` : '데이터 불러오는 중';
+}
+
 function refreshView() {
   const hour = currentHour();
   const hourLabel = `${String(hour).padStart(2, '0')}:00`;
@@ -288,6 +377,7 @@ function refreshView() {
   }
   updateSelectedDong();
   renderRanking();
+  renderAggregateCharts();
   document.querySelector('#ranking-period').textContent = `${hourLabel} · ${formatDate(populationData?.date)}`;
 }
 
