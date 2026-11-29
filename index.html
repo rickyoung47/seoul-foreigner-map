@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f8fc" />
     <meta name="description" content="서울시 행정동별 시간대별 단기외국인 생활인구를 확인하는 지도입니다." />
     <title>서울 단기외국인 생활인구 지도</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=4" />
   </head>
   <body>
     <main class="shell">
@@ -42,7 +42,7 @@
                 <div class="legend-labels"><span>적음</span><span>많음</span></div>
               </div>
               <button id="map-reset" class="map-reset" type="button" aria-label="지도를 전체 보기로 초기화">전체 지도</button>
-              <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · 휠: 확대/축소</div>
+              <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · Ctrl+휠: 확대/축소</div>
             </div>
             <div class="map-foot"><span><i class="tiny-dot"></i>서울시 행정동 경계</span><span>색이 진할수록 인구가 많습니다</span></div>
           </section>
@@ -67,12 +67,21 @@
             <div id="ranking-list" class="ranking-list" aria-live="polite"><p class="ranking-loading">순위를 불러오는 중입니다.</p></div>
           </section>
 
+          <section class="ranking-panel" aria-labelledby="daily-ranking-title">
+            <div class="ranking-heading">
+              <div><span class="section-kicker">TOP 20 · FULL DAY</span><h2 id="daily-ranking-title">하루 전체 생활인구 상위 20개 동</h2></div>
+              <span class="ranking-date" id="daily-ranking-period">날짜 · 24시간 합계</span>
+            </div>
+            <p class="ranking-scroll-hint">최근 일자의 00~23시 생활인구 합계입니다. 처음에는 1~5위가 보이고, 스크롤해 20위까지 확인하세요.</p>
+            <div id="daily-ranking-list" class="ranking-list" aria-live="polite"><p class="ranking-loading">순위를 불러오는 중입니다.</p></div>
+          </section>
+
           <section class="aggregate-panel" aria-labelledby="aggregate-title">
             <div class="aggregate-heading">
               <div><span class="section-kicker">DAY & NIGHT · HOURLY TOTALS</span><h2 id="aggregate-title">주간·야간 생활인구</h2></div>
               <span class="ranking-date" id="aggregate-date">날짜 · 집계</span>
             </div>
-            <p class="aggregate-description">주간은 09~18시, 야간은 19~08시 시간대별 인구 합계입니다. 아래 차이율은 (야간−주간)÷(야간+주간)×100으로 계산하며, 높은 순으로 5개 동을 표시합니다. 행을 누르면 행정동을 선택할 수 있습니다.</p>
+            <p class="aggregate-description">주간은 09~18시, 야간은 19~08시 시간대별 인구 합계입니다. 아래 그래프는 야간인구에서 주간인구를 뺀 차이의 절대값이 큰 5개 동을 보여줍니다. 행을 누르면 행정동을 선택할 수 있습니다.</p>
             <div class="aggregate-pair">
               <section class="aggregate-card" aria-labelledby="day-title">
                 <div class="aggregate-card-heading"><div><span class="aggregate-period">09~18시 합계</span><h3 id="day-title">주간인구 상위 5개 동</h3></div></div>
@@ -84,8 +93,8 @@
               </section>
             </div>
             <section class="aggregate-card aggregate-difference" aria-labelledby="difference-title">
-              <div class="aggregate-card-heading"><div><span class="aggregate-period">차이율 = (야간−주간) ÷ 하루 전체(야간+주간)</span><h3 id="difference-title">하루 인구 대비 야간·주간 차이율 상위 5개 동</h3></div></div>
-              <ol id="difference-ranking" class="aggregate-list" aria-label="하루 전체 인구 대비 야간·주간 차이율 상위 5개 행정동"></ol>
+              <div class="aggregate-card-heading"><div><span class="aggregate-period">야간인구 − 주간인구 · 절대값 순위</span><h3 id="difference-title">야간인구와 주간인구 차이 상위 5개 동</h3></div></div>
+              <ol id="difference-ranking" class="aggregate-list" aria-label="야간인구와 주간인구 차이 절대값 상위 5개 행정동"></ol>
             </section>
           </section>
         </div>
@@ -109,6 +118,6 @@
         <p><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">[단기외국인] 행정동별 서울 생활인구(250m)</a> · Open API 최신 제공 일자</p>
       </footer>
     </main>
-    <script src="app.js"></script>
+    <script src="app.js?v=4"></script>
   </body>
 </html>
