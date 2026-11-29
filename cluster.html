@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f8fc" />
+    <meta name="description" content="새벽 숙박인구와 낮 관광인구의 Moran's I, LISA 집중지역, 상위 20% 중첩을 비교합니다." />
+    <title>숙박·관광 중심지 군집 분석 · 서울 단기외국인 생활인구</title>
+    <link rel="stylesheet" href="styles.css?v=8" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="서울 단기외국인 생활인구 지도 홈">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>SEOUL <b>POPULATION</b></span>
+        </a>
+        <nav class="page-switch" aria-label="앱 페이지 전환">
+          <a class="page-tab" href="index.html">시간대 지도</a>
+          <a class="page-tab" href="compare.html">낮/새벽 인구 비교</a>
+          <a class="page-tab" href="cluster.html" aria-current="page">군집 분석</a>
+        </nav>
+        <div class="data-status"><span class="status-dot"></span><span>최근 7개 제공일 평균</span><span class="status-divider"></span><span id="cluster-date">불러오는 중</span></div>
+      </header>
+
+      <section class="intro" id="top">
+        <div>
+          <p class="eyebrow">SPATIAL CLUSTER · LOCAL MORAN'S I</p>
+          <h1>숙박·관광 중심지 군집 분석</h1>
+          <p class="lead">새벽 숙박인구와 낮 관광인구가 행정동 경계를 따라 함께 집중되는 지역을 찾습니다.</p>
+        </div>
+        <div class="intro-note"><span class="note-icon" aria-hidden="true">↗</span><span>숙박인구: 04시 평균 · 관광인구: 14시 평균<br />비교 페이지와 같은 최근 7개 제공일 기준</span></div>
+      </section>
+
+      <section class="cluster-page" aria-label="숙박·관광 공간 군집 분석 결과">
+        <section class="moran-summary" aria-label="전역 Moran's I 분석 결과">
+          <article class="moran-card moran-card--sleep">
+            <div class="moran-card-heading"><div><span class="section-kicker">GLOBAL MORAN'S I · 04:00</span><h2>숙박인구 공간 집중</h2></div><span class="moran-marker moran-marker--sleep"></span></div>
+            <div class="moran-result"><strong id="lodging-moran-i">—</strong><span>Moran’s I</span></div>
+            <div class="moran-details"><span>순열검정 p값 <b id="lodging-moran-p">—</b></span><span>High-High 집중지역 <b id="lodging-hotspot-count">—</b></span></div>
+            <p id="lodging-moran-summary" class="moran-explanation">새벽 인구가 인접 행정동에 모이는 경향을 계산합니다.</p>
+          </article>
+          <article class="moran-card moran-card--tour">
+            <div class="moran-card-heading"><div><span class="section-kicker">GLOBAL MORAN'S I · 14:00</span><h2>관광인구 공간 집중</h2></div><span class="moran-marker moran-marker--tour"></span></div>
+            <div class="moran-result"><strong id="tourism-moran-i">—</strong><span>Moran’s I</span></div>
+            <div class="moran-details"><span>순열검정 p값 <b id="tourism-moran-p">—</b></span><span>High-High 집중지역 <b id="tourism-hotspot-count">—</b></span></div>
+            <p id="tourism-moran-summary" class="moran-explanation">낮 인구가 인접 행정동에 모이는 경향을 계산합니다.</p>
+          </article>
+        </section>
+        <p class="cluster-method-note">행정동 경계의 꼭짓점을 공유하는 Queen 인접성을 사용하고, 행별 가중치는 표준화했습니다. 전역 Moran’s I는 999회 순열검정으로 유의성을 표시하며, LISA의 High-High 지역은 999회 조건부 순열검정과 FDR 5% 보정 후 표시합니다.</p>
+
+        <section class="map-panel" aria-labelledby="cluster-map-title">
+          <div class="map-heading">
+            <div><span class="section-kicker">LISA · HIGH-HIGH HOTSPOTS</span><h2 id="cluster-map-title">숙박·관광 집중지역 지도</h2></div>
+            <div class="map-count"><b id="cluster-dong-count">—</b><span>개 동</span></div>
+          </div>
+          <div class="map-wrap cluster-map-wrap">
+            <div id="cluster-map" aria-label="서울시 행정동별 숙박·관광 High-High 군집 지도"></div>
+            <div class="cluster-legend" aria-label="LISA 집중지역 지도 범례">
+              <div><i class="cluster-legend-chip cluster-legend-chip--sleep"></i><span>숙박 중심지 · 04시</span></div>
+              <div><i class="cluster-legend-chip cluster-legend-chip--tour"></i><span>관광 중심지 · 14시</span></div>
+              <div><i class="cluster-legend-chip cluster-legend-chip--both"></i><span>두 중심지 중첩</span></div>
+              <p>주변보다 높고 LISA 유의성이 확인된 동만 표시</p>
+            </div>
+            <button id="cluster-map-reset" class="map-reset" type="button" aria-label="지도를 전체 보기로 초기화">전체 지도</button>
+            <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · Ctrl+휠: 확대/축소</div>
+          </div>
+          <div class="map-foot"><span><i class="tiny-dot"></i>서울시 행정동 경계</span><span id="cluster-map-period">최근 7개 제공일 데이터를 불러오는 중</span></div>
+          <div class="cluster-selection" aria-live="polite">
+            <div class="cluster-selection-name"><span class="section-kicker">SELECTED DONG</span><strong id="cluster-selected-name">행정동을 선택하세요</strong></div>
+            <div><span>새벽 숙박인구</span><b id="cluster-selected-dawn">—</b></div>
+            <div><span>낮 관광인구</span><b id="cluster-selected-day">—</b></div>
+            <div><span>LISA 결과</span><b id="cluster-selected-lisa">—</b></div>
+          </div>
+        </section>
+
+        <section class="overlap-panel" aria-labelledby="overlap-title">
+          <div class="overlap-heading">
+            <div><span class="section-kicker">TOP 20% · JACCARD OVERLAP</span><h2 id="overlap-title">숙박·관광 집중지역 중첩 분석</h2></div>
+            <div class="overlap-rate"><span>전체 중첩률</span><strong id="overlap-rate-value">—</strong></div>
+          </div>
+          <p class="overlap-description">04시 숙박인구와 14시 관광인구를 각각 상위 20%로 선정한 뒤 교집합 ÷ 합집합으로 중첩률을 계산합니다. 동별 중첩도는 양쪽 상위권 100%, 한쪽 상위권 50%, 양쪽 모두 해당 없음 0%로 표시합니다.</p>
+          <div class="overlap-counts"><span>공통 집중지역 <b id="overlap-intersection-count">—</b></span><span>합집합 <b id="overlap-union-count">—</b></span><span>상위 20% 기준 <b id="overlap-cut-count">—</b></span></div>
+          <div class="overlap-scroll-hint">처음에는 중첩도가 높은 행정동 10개가 보입니다. 스크롤하면 전체 행정동을 확인할 수 있습니다.</div>
+          <ol id="overlap-ranking" class="overlap-list" aria-label="행정동별 숙박·관광 집중지역 중첩 순위"><li class="overlap-empty">집중지역을 계산하는 중입니다.</li></ol>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <div><b>자료 출처</b><span><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">서울시 단기외국인 생활인구</a> · 방법론: <a href="https://doi.org/10.1111/j.1538-4632.1995.tb00338.x" target="_blank" rel="noreferrer">Anselin (1995), LISA</a></span></div>
+        <p>High-High는 해당 행정동과 이웃 행정동의 인구가 모두 평균보다 높은 군집입니다.</p>
+      </footer>
+    </main>
+    <script src="cluster.js?v=1"></script>
+  </body>
+</html>
