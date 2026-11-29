@@ -104,11 +104,18 @@ function epsg5174ToWgs84(easting, northing) {
   const flattening = 1 / inverseFlattening;
   const eccentricitySquared = flattening * (2 - flattening);
   const secondEccentricitySquared = eccentricitySquared / (1 - eccentricitySquared);
+  const latitudeOrigin = 38 * Math.PI / 180;
   const longitudeOrigin = 127.002890277778 * Math.PI / 180;
   const falseEasting = 200000;
   const falseNorthing = 500000;
   const x = easting - falseEasting;
-  const y = northing - falseNorthing;
+  const meridionalArc = (latitude) => a * (
+    (1 - eccentricitySquared / 4 - 3 * eccentricitySquared ** 2 / 64 - 5 * eccentricitySquared ** 3 / 256) * latitude
+    - (3 * eccentricitySquared / 8 + 3 * eccentricitySquared ** 2 / 32 + 45 * eccentricitySquared ** 3 / 1024) * Math.sin(2 * latitude)
+    + (15 * eccentricitySquared ** 2 / 256 + 45 * eccentricitySquared ** 3 / 1024) * Math.sin(4 * latitude)
+    - 35 * eccentricitySquared ** 3 / 3072 * Math.sin(6 * latitude)
+  );
+  const y = northing - falseNorthing + meridionalArc(latitudeOrigin);
   const e1 = (1 - Math.sqrt(1 - eccentricitySquared)) / (1 + Math.sqrt(1 - eccentricitySquared));
   const mu = y / (a * (1 - eccentricitySquared / 4 - 3 * eccentricitySquared ** 2 / 64 - 5 * eccentricitySquared ** 3 / 256));
   const phi1 = mu
@@ -210,7 +217,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/lodging?schema=1', request.url).toString(), { method: 'GET' });
+  const cacheKey = new Request(new URL('/api/lodging?schema=2', request.url).toString(), { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
