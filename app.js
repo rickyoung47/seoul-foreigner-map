@@ -322,7 +322,9 @@ function renderAggregateList(containerId, ranking, metric, maximum, difference =
   if (!ranking.length) {
     const status = document.createElement('li');
     status.className = 'aggregate-empty';
-    status.textContent = populationData ? '집계할 데이터가 없습니다.' : '인구 데이터를 불러오지 못했습니다.';
+    status.textContent = metric === 'lodging'
+      ? (lodgingLoadError ? '관광숙박업 데이터를 불러오지 못했습니다.' : '관광숙박업 데이터를 불러오는 중입니다.')
+      : (populationData ? '집계할 데이터가 없습니다.' : '인구 데이터를 불러오지 못했습니다.');
     container.append(status);
     return;
   }
@@ -336,7 +338,10 @@ function renderAggregateList(containerId, ranking, metric, maximum, difference =
     button.type = 'button';
     button.className = `aggregate-row aggregate-row--${metric}${difference && value < 0 ? ' is-negative' : ''}${selectedCode === item.code ? ' is-selected' : ''}`;
     button.setAttribute('aria-pressed', String(selectedCode === item.code));
-    button.setAttribute('aria-label', `${item.name}, ${difference ? `야간에서 주간을 뺀 차이 ${formatSignedPopulation(value)}` : `${metric === 'day' ? '주간인구' : '야간인구'} ${formatPopulation(value)}`}`);
+    const metricLabel = metric === 'day' ? '주간인구' : metric === 'night' ? '야간인구' : '현재 영업중 관광숙박업';
+    const formattedValue = metric === 'lodging' ? `${numberFormat.format(value)}개` : formatPopulation(value);
+    const accessibleValue = metric === 'lodging' ? `${formattedValue} 업소` : formattedValue;
+    button.setAttribute('aria-label', `${item.name}, ${difference ? `야간에서 주간을 뺀 차이 ${formatSignedPopulation(value)}` : `${metricLabel} ${accessibleValue}`}`);
 
     const rank = document.createElement('span');
     rank.className = 'aggregate-rank';
@@ -352,7 +357,7 @@ function renderAggregateList(containerId, ranking, metric, maximum, difference =
     track.append(bar);
     const output = document.createElement('span');
     output.className = 'aggregate-value';
-    output.textContent = difference ? formatSignedPopulation(value) : formatPopulation(value);
+    output.textContent = difference ? formatSignedPopulation(value) : formattedValue;
     button.append(rank, name, track, output);
     button.addEventListener('click', () => selectDong(item.code));
     listItem.append(button);
@@ -373,12 +378,19 @@ function renderAggregateCharts() {
   const night = rows.filter((item) => Number.isFinite(item.night)).sort((a, b) => b.night - a.night).slice(0, 5);
   const difference = rows.filter((item) => Number.isFinite(item.difference))
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference)).slice(0, 5);
+  const lodging = lodgingData ? dongFeatures.map((feature) => {
+    const code = String(feature.properties.code);
+    return { code, name: feature.properties.name, lodging: Number(lodgingData.countsByDong?.[code] ?? 0) };
+  }).filter((item) => Number.isFinite(item.lodging))
+    .sort((a, b) => b.lodging - a.lodging).slice(0, 5) : [];
   const maxDay = Math.max(...day.map((item) => item.day), 0);
   const maxNight = Math.max(...night.map((item) => item.night), 0);
   const maxDifference = Math.max(...difference.map((item) => Math.abs(item.difference)), 0);
+  const maxLodging = Math.max(...lodging.map((item) => item.lodging), 0);
 
   renderAggregateList('day-ranking', day, 'day', maxDay);
   renderAggregateList('night-ranking', night, 'night', maxNight);
+  renderAggregateList('lodging-ranking', lodging, 'lodging', maxLodging);
   renderAggregateList('difference-ranking', difference, 'difference', maxDifference, true);
   document.querySelector('#aggregate-date').textContent = populationData ? `${formatDate(populationData.date)} 기준` : '데이터 불러오는 중';
 }

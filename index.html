@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f8fc" />
     <meta name="description" content="서울시 행정동별 시간대별 단기외국인 생활인구를 확인하는 지도입니다." />
     <title>서울 단기외국인 생활인구 지도</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
   </head>
   <body>
     <main class="shell">
@@ -91,6 +91,10 @@
                 <div class="aggregate-card-heading"><div><span class="aggregate-period">19~08시 합계</span><h3 id="night-title">야간인구 상위 5개 동</h3></div></div>
                 <ol id="night-ranking" class="aggregate-list" aria-label="야간인구 상위 5개 행정동"></ol>
               </section>
+              <section class="aggregate-card" aria-labelledby="lodging-ranking-title">
+                <div class="aggregate-card-heading"><div><span class="aggregate-period">현재 영업중</span><h3 id="lodging-ranking-title">관광숙박업 상위 5개 동</h3></div></div>
+                <ol id="lodging-ranking" class="aggregate-list" aria-label="현재 영업중인 관광숙박업 개수 상위 5개 행정동"></ol>
+              </section>
             </div>
             <section class="aggregate-card aggregate-difference" aria-labelledby="difference-title">
               <div class="aggregate-card-heading"><div><span class="aggregate-period">야간인구 − 주간인구 · 절대값 순위</span><h3 id="difference-title">야간인구와 주간인구 차이 상위 5개 동</h3></div></div>
@@ -119,6 +123,6 @@
         <p><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">[단기외국인] 행정동별 서울 생활인구(250m)</a> · Open API 최신 제공 일자</p>
       </footer>
     </main>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
   </body>
 </html>
