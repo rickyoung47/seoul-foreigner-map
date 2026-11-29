@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f8fc" />
     <meta name="description" content="서울시 행정동별 시간대별 단기외국인 생활인구를 확인하는 지도입니다." />
     <title>서울 단기외국인 생활인구 지도</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
     <main class="shell">
@@ -105,6 +105,7 @@
             <p class="muted-label">선택한 행정동</p>
             <h2 id="district-name">행정동을 선택하세요</h2>
             <div class="selected-value"><strong id="district-population">자료 없음</strong></div>
+            <div class="selected-lodging"><span>현재 영업중 관광숙박업</span><strong id="lodging-count">행정동 선택</strong></div>
             <div class="selection-rule"></div>
             <div class="selected-meta"><span>선택 시간</span><b id="district-time">12:00 기준</b></div>
             <p id="selection-message" class="selection-message">지도에서 행정동을 선택하면 해당 시간대의 인구를 보여드립니다.</p>
@@ -114,10 +115,10 @@
       </section>
 
       <footer class="page-footer">
-        <div><b>자료 출처</b><span>생활인구: 서울특별시·KT, 서울시 통신데이터 · 경계: <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">통계청 SGIS · vuski/admdongkor</a></span></div>
+        <div><b>자료 출처</b><span>생활인구: 서울특별시·KT · 관광숙박업: <a href="https://data.seoul.go.kr/dataList/OA-16043/S/1/datasetView.do" target="_blank" rel="noreferrer">서울 열린데이터광장 인허가 정보</a> · 경계: <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">통계청 SGIS</a></span></div>
         <p><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">[단기외국인] 행정동별 서울 생활인구(250m)</a> · Open API 최신 제공 일자</p>
       </footer>
     </main>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
   </body>
 </html>

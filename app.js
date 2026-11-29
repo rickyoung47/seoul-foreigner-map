@@ -4,6 +4,8 @@ const mapElement = document.querySelector('#map');
 const hourSlider = document.querySelector('#hour-slider');
 
 let populationData = null;
+let lodgingData = null;
+let lodgingLoadError = false;
 let selectedCode = null;
 let dongShapes = new Map();
 let dongFeatures = [];
@@ -229,6 +231,11 @@ function updateSelectedDong() {
   document.querySelector('#selection-state').textContent = feature ? 'SELECTED ADMINISTRATIVE DONG' : 'ADMINISTRATIVE DONG';
   document.querySelector('#district-name').textContent = feature?.properties.name ?? '행정동을 선택하세요';
   document.querySelector('#district-population').textContent = formatPopulation(value);
+  const lodgingCount = document.querySelector('#lodging-count');
+  if (!feature) lodgingCount.textContent = '행정동 선택';
+  else if (lodgingData) lodgingCount.textContent = `${numberFormat.format(lodgingData.countsByDong?.[selectedCode] ?? 0)}개 업소`;
+  else if (lodgingLoadError) lodgingCount.textContent = '조회 실패';
+  else lodgingCount.textContent = '불러오는 중';
   document.querySelector('#district-time').textContent = `${selectedHour}:00 기준`;
   document.querySelector('#selection-message').textContent = feature
     ? `${formatDate(populationData?.date)} · 선택한 시간대의 단기외국인 생활인구`
@@ -412,15 +419,22 @@ async function start() {
   buildMap(dongFeatures);
   document.querySelector('#dong-count').textContent = String(dongFeatures.length);
 
-  try {
-    const response = await fetch('/api/population');
+  const populationRequest = fetch('/api/population').then(async (response) => {
     if (!response.ok) throw new Error('서울시 생활인구 API에서 자료를 받지 못했습니다.');
     populationData = await response.json();
-  } catch (error) {
+  }).catch((error) => {
     console.error(error);
     document.querySelector('#data-date').textContent = '데이터 연결 실패';
     document.querySelector('#api-status').textContent = 'API 키 또는 데이터 연결을 확인해 주세요.';
-  }
+  });
+  const lodgingRequest = fetch('/api/lodging').then(async (response) => {
+    if (!response.ok) throw new Error('서울시 관광숙박업 API에서 자료를 받지 못했습니다.');
+    lodgingData = await response.json();
+  }).catch((error) => {
+    console.error(error);
+    lodgingLoadError = true;
+  });
+  await Promise.all([populationRequest, lodgingRequest]);
   refreshView();
 }
 

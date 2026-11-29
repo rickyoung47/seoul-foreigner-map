@@ -4,7 +4,8 @@
 
 ## 데이터
 
-- Open API: `Spop250mFornTempDong` ([서울 열린데이터광장 데이터셋](https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do))
+- 생활인구 Open API: `Spop250mFornTempDong` ([서울 열린데이터광장 데이터셋](https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do))
+- 관광숙박업 Open API: `LOCALDATA_031101` ([서울 열린데이터광장 데이터셋](https://data.seoul.go.kr/dataList/OA-16043/S/1/datasetView.do)); `TRDSTATEGBN=01`, `DTLSTATEGBN=13`인 영업중 업소만 포함하고 폐업일·취소일이 있는 행은 제외합니다. EPSG:5174 좌표를 WGS 84로 변환한 뒤 행정동 경계 안의 업소를 세어 선택한 동의 개수만 제공합니다.
 - 기준일: API가 제공하는 가장 최근 일자
 - 집계: API의 `SPOP` 전체 합계만 사용합니다. 국적별 항목을 더하지 않습니다. 응답에 별도 시간 열이 없어, 동일한 행정동 코드 순서로 반환되는 24개 시간 블록을 검사한 뒤 시간대에 배정합니다.
 - 경계: `data/boundaries.json`은 2026-10-01 기준 서울시 행정동 경계입니다. API의 `H_DNG_CD` 코드와 일치하도록 `adm_cd2`에서 코드를 가져왔습니다.
