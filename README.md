@@ -1,18 +1,18 @@
-# 서울 단기체류외국인 지도
+# 서울 행정동별 단기외국인 생활인구 지도
 
-최신 일별 자치구 데이터로 서울시 25개 구의 단기체류외국인 수를 지도와 순위로 보여줍니다. 시간대별 API의 최근 날짜 자료는 자치구별로 합산해 주간(09–18시)·야간(19–08시) 값을 별도로 제공합니다.
+서울시 행정동 경계 위에 시간대별 단기외국인 생활인구를 표시합니다. 지도와 상위 5개 순위는 같은 시간 선택값을 사용하고, 행정동을 선택하면 오른쪽에서 해당 시간의 인구를 확인할 수 있습니다.
 
 ## 데이터
 
-- 일별 지도·순위: `aiSe250MSpopLocalResd`의 `SRTPD_STAY_FRGNR_CO`만 사용합니다.
-- 주간·야간 합계: `SPOP_FORN_TEMP_RESD_DONG`의 `TOT_LVPOP_CO`를 시간대 범위별로 합산하고 행정동 코드의 자치구 부분으로 묶습니다.
-- 지도 경계: 제공된 행정동 geometry를 자치구 코드별로 합쳐 25개 자치구 경계를 만들었습니다. SVG로 렌더링하며 베이스맵은 사용하지 않습니다.
-- 출처: 서울특별시·KT, 서울시 통신데이터. [자치구별 일별 집계](https://data.seoul.go.kr/dataList/OA-15379/A/1/datasetView.do) · [행정동별 단기체류외국인 자료](https://data.seoul.go.kr/dataList/OA-14993/A/1/datasetView.do)
-- API 키는 Cloudflare Pages의 `SEOUL_API_KEY` secret에 보관하며, 브라우저 코드와 GitHub 저장소에는 포함하지 않습니다.
+- Open API: `Spop250mFornTempDong` ([서울 열린데이터광장 데이터셋](https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do))
+- 기준일: API가 제공하는 가장 최근 일자
+- 집계: API의 `SPOP` 전체 합계만 사용합니다. 국적별 항목을 더하지 않습니다. 응답에 별도 시간 열이 없어, 동일한 행정동 코드 순서로 반환되는 24개 시간 블록을 검사한 뒤 시간대에 배정합니다.
+- 경계: `data/boundaries.json`은 2026-10-01 기준 서울시 행정동 경계입니다. API의 `H_DNG_CD` 코드와 일치하도록 `adm_cd2`에서 코드를 가져왔습니다.
+- 출처 표시: 생활인구는 서울특별시·KT, 서울시 통신데이터. 행정동 경계는 [통계청 SGIS 경계자료를 정리한 vuski/admdongkor](https://github.com/vuski/admdongkor)입니다.
 
-일별 API와 시간대별 API는 공개 가능한 최신 기준일이 다를 수 있어 화면에서 각각의 기준일을 표시합니다. 시간대별 값은 지정된 시간별 추정 인구 수를 그대로 더한 합계입니다.
+## API 키 설정
 
-## 배포
+키는 서버에서만 환경 변수로 사용합니다. `SEOUL_API_KEY` 또는 `seoul_api_key` 이름을 읽으며, 브라우저 코드나 공개 저장소에 키를 넣지 마세요.
 
-- GitHub: [rickyoung47/seoul-foreigner-map](https://github.com/rickyoung47/seoul-foreigner-map)
-- Cloudflare Pages: [seoul-foreigner-map.pages.dev](https://seoul-foreigner-map.pages.dev/)
+- Cloudflare Pages 배포: 프로젝트 설정의 **Settings → Variables and Secrets**에서 `SEOUL_API_KEY`를 secret으로 추가합니다.
+- Wrangler 로컬 실행: `.env` 파일에 `SEOUL_API_KEY=실제키`를 설정한 뒤 `npx wrangler pages dev --env-file .env`로 실행합니다. `.env`는 Git과 배포 정적 자산에서 제외됩니다.

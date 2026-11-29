@@ -1,23 +1,39 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const mapElement = document.querySelector('#map');
+const hourSlider = document.querySelector('#hour-slider');
 
-let dailyData;
-let periodData = null;
+let populationData = null;
 let selectedCode = null;
-let districtShapes = new Map();
+let dongShapes = new Map();
+let dongFeatures = [];
 
 function formatPopulation(value) {
-  return value == null ? '—' : numberFormat.format(Math.round(value));
+  return Number.isFinite(value) ? `${numberFormat.format(Math.round(value))}명` : '자료 없음';
 }
 
-function colorFor(value, maxValue) {
-  if (value == null) return '#e6ebef';
-  const ratio = maxValue > 0 ? value / maxValue : 0;
-  if (ratio >= 0.78) return '#174b82';
-  if (ratio >= 0.56) return '#286ca7';
-  if (ratio >= 0.38) return '#3987c7';
-  if (ratio >= 0.22) return '#78b2e2';
+function formatDate(date) {
+  if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
+  return `${date.slice(0, 4)}.${date.slice(4, 6)}.${date.slice(6, 8)}`;
+}
+
+function currentHour() {
+  return Number(hourSlider.value);
+}
+
+function getPopulation(code, hour = currentHour()) {
+  const values = populationData?.districts?.[code]?.values;
+  const value = values?.[hour];
+  return Number.isFinite(value) ? value : null;
+}
+
+function colorFor(value, maximum) {
+  if (!Number.isFinite(value)) return '#e8eef5';
+  const ratio = maximum > 0 ? value / maximum : 0;
+  if (ratio >= 0.8) return '#174b82';
+  if (ratio >= 0.6) return '#286ca7';
+  if (ratio >= 0.4) return '#3987c7';
+  if (ratio >= 0.23) return '#78b2e2';
   if (ratio >= 0.1) return '#b8d7f2';
   return '#e6f1fb';
 }
@@ -62,7 +78,7 @@ function geometryPath(geometry, project) {
   return polygons.map((polygon) => polygon.map((ring) => ringPath(ring, project)).join(' ')).join(' ');
 }
 
-function selectDistrict(code) {
+function selectDong(code) {
   selectedCode = code;
   refreshView();
 }
@@ -72,60 +88,75 @@ function buildMap(features) {
   svg.setAttribute('class', 'seoul-map');
   svg.setAttribute('viewBox', '0 0 900 900');
   svg.setAttribute('role', 'group');
-  svg.setAttribute('aria-label', '서울시 25개 자치구 경계 지도');
+  svg.setAttribute('aria-label', '서울시 행정동 경계 지도');
   const project = makeProjector(features);
 
   for (const feature of features) {
-    const code = feature.properties.code;
+    const code = String(feature.properties.code);
     const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('class', 'district-shape');
+    path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', feature.properties.name);
-    path.dataset.districtCode = code;
+    path.dataset.dongCode = code;
     const title = document.createElementNS(SVG_NS, 'title');
     title.textContent = feature.properties.name;
     path.append(title);
-    path.addEventListener('click', () => selectDistrict(code));
+    path.addEventListener('click', () => selectDong(code));
     path.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        selectDistrict(code);
+        selectDong(code);
       }
     });
     svg.append(path);
-    districtShapes.set(code, path);
+    dongShapes.set(code, path);
   }
   mapElement.replaceChildren(svg);
 }
 
-function updateSelectedDistrict() {
-  const item = selectedCode ? dailyData.districts[selectedCode] : null;
-  const periods = selectedCode ? periodData?.districts[selectedCode] : null;
-  document.querySelector('#selection-state').textContent = item ? 'SELECTED DISTRICT' : 'DISTRICT SELECTION';
-  document.querySelector('#district-name').textContent = item?.name ?? '자치구를 선택하세요';
-  document.querySelector('#district-population').textContent = item ? formatPopulation(item.population) : '—';
-  document.querySelector('#district-share').textContent = item && dailyData.cityTotal
-    ? `${(item.population / dailyData.cityTotal * 100).toFixed(1)}%`
-    : '—';
-  document.querySelector('#district-day').textContent = periods ? `${formatPopulation(periods.day)}명` : '—';
-  document.querySelector('#district-night').textContent = periods ? `${formatPopulation(periods.night)}명` : '—';
-  document.querySelector('#selection-message').textContent = item
-    ? `일별 ${dailyData.date.slice(0, 4)}.${dailyData.date.slice(4, 6)}.${dailyData.date.slice(6, 8)} · 주야간 ${periodData?.date ?? '집계 중'}`
-    : '지도나 순위에서 자치구를 선택하면 인구를 보여드립니다.';
+function updateSelectedDong() {
+  const feature = dongFeatures.find((item) => String(item.properties.code) === selectedCode);
+  const value = selectedCode ? getPopulation(selectedCode) : null;
+  const selectedHour = String(currentHour()).padStart(2, '0');
+  document.querySelector('#selection-state').textContent = feature ? 'SELECTED ADMINISTRATIVE DONG' : 'ADMINISTRATIVE DONG';
+  document.querySelector('#district-name').textContent = feature?.properties.name ?? '행정동을 선택하세요';
+  document.querySelector('#district-population').textContent = formatPopulation(value);
+  document.querySelector('#district-time').textContent = `${selectedHour}:00 기준`;
+  document.querySelector('#selection-message').textContent = feature
+    ? `${formatDate(populationData?.date)} · 선택한 시간대의 단기외국인 생활인구`
+    : '지도에서 행정동을 선택하면 해당 시간대의 인구를 보여드립니다.';
 }
 
-function renderDailyRanking() {
-  const ranking = Object.entries(dailyData.districts)
-    .map(([code, item]) => ({ code, ...item }))
-    .sort((a, b) => b.population - a.population)
-    .slice(0, 5);
-  const maximum = ranking[0]?.population ?? 1;
+function renderRanking() {
   const container = document.querySelector('#ranking-list');
   container.replaceChildren();
+  if (!populationData) {
+    const status = document.createElement('p');
+    status.className = 'ranking-loading';
+    status.textContent = '인구 데이터를 불러오지 못했습니다. API 키와 연결 상태를 확인해 주세요.';
+    container.append(status);
+    return;
+  }
 
+  const ranking = dongFeatures.map((feature) => {
+    const code = String(feature.properties.code);
+    return { code, name: feature.properties.name, population: getPopulation(code) };
+  }).filter((item) => Number.isFinite(item.population))
+    .sort((a, b) => b.population - a.population)
+    .slice(0, 5);
+
+  if (!ranking.length) {
+    const status = document.createElement('p');
+    status.className = 'ranking-loading';
+    status.textContent = '선택한 시간대에 표시할 인구 데이터가 없습니다.';
+    container.append(status);
+    return;
+  }
+
+  const maximum = ranking[0].population || 1;
   ranking.forEach((item, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -145,90 +176,62 @@ function renderDailyRanking() {
     track.append(bar);
     const value = document.createElement('span');
     value.className = 'ranking-value';
-    value.textContent = `${formatPopulation(item.population)}명`;
+    value.textContent = formatPopulation(item.population);
     button.append(rank, name, track, value);
-    button.addEventListener('click', () => selectDistrict(item.code));
+    button.addEventListener('click', () => selectDong(item.code));
     container.append(button);
   });
-  document.querySelector('#ranking-date').textContent = `${formatDate(dailyData.date)} 기준`;
-}
-
-function renderPeriodTable() {
-  const body = document.querySelector('#daypart-rows');
-  if (!periodData) {
-    body.innerHTML = '<tr><td colspan="3" class="table-status">시간대별 자료를 불러오지 못했습니다.</td></tr>';
-    return;
-  }
-  const rows = Object.entries(periodData.districts)
-    .map(([code, values]) => ({ code, name: dailyData.districts[code]?.name ?? code, ...values }))
-    .sort((a, b) => b.day - a.day);
-  body.replaceChildren();
-  for (const item of rows) {
-    const row = document.createElement('tr');
-    const name = document.createElement('th');
-    name.scope = 'row';
-    name.textContent = item.name;
-    const day = document.createElement('td');
-    day.textContent = formatPopulation(item.day);
-    const night = document.createElement('td');
-    night.textContent = formatPopulation(item.night);
-    row.append(name, day, night);
-    body.append(row);
-  }
-  document.querySelector('#period-date').textContent = `${formatDate(periodData.date)} 기준`;
-}
-
-function formatDate(date) {
-  return `${date.slice(0, 4)}.${date.slice(4, 6)}.${date.slice(6, 8)}`;
 }
 
 function refreshView() {
-  const values = Object.values(dailyData.districts).map((item) => item.population);
+  const hour = currentHour();
+  const hourLabel = `${String(hour).padStart(2, '0')}:00`;
+  const values = dongFeatures.map((feature) => getPopulation(String(feature.properties.code), hour))
+    .filter(Number.isFinite);
   const maximum = Math.max(...values, 0);
-  document.querySelector('#city-total').textContent = formatPopulation(dailyData.cityTotal);
-  document.querySelector('#data-date').textContent = formatDate(dailyData.date);
-  document.querySelector('#summary-date').textContent = formatDate(dailyData.date);
-  document.querySelector('#legend-max').textContent = `${formatPopulation(maximum)}명`;
-  for (const [code, path] of districtShapes) {
-    const item = dailyData.districts[code];
-    path.setAttribute('fill', colorFor(item?.population ?? null, maximum));
+  const progress = hour / 23 * 100;
+  hourSlider.style.setProperty('--slider-progress', `${progress}%`);
+  document.querySelector('#selected-hour').textContent = hourLabel;
+  document.querySelector('#hour-date').textContent = populationData ? `${formatDate(populationData.date)} 기준` : '데이터 연결 대기 중';
+  document.querySelector('#data-date').textContent = populationData ? formatDate(populationData.date) : '데이터 불러오는 중';
+  document.querySelector('#legend-max').textContent = values.length ? formatPopulation(maximum) : '—';
+
+  for (const [code, path] of dongShapes) {
+    const value = getPopulation(code, hour);
+    path.setAttribute('fill', colorFor(value, maximum));
     path.classList.toggle('is-selected', selectedCode === code);
     path.setAttribute('aria-pressed', String(selectedCode === code));
-    const title = path.querySelector('title');
-    title.textContent = item ? `${item.name} · ${formatPopulation(item.population)}명` : code;
+    const feature = dongFeatures.find((item) => String(item.properties.code) === code);
+    path.querySelector('title').textContent = `${feature?.properties.name ?? code} · ${formatPopulation(value)}`;
   }
-  updateSelectedDistrict();
-  renderDailyRanking();
+  updateSelectedDong();
+  renderRanking();
+  document.querySelector('#ranking-period').textContent = `${hourLabel} · ${formatDate(populationData?.date)}`;
 }
 
 async function start() {
-  const [boundariesResponse, dailyResponse] = await Promise.all([
-    fetch('data/districts.json'),
-    fetch('/api/population'),
-  ]);
-  if (!boundariesResponse.ok || !dailyResponse.ok) throw new Error('최신 자치구 데이터를 불러오지 못했습니다.');
-  const [boundaries, daily] = await Promise.all([boundariesResponse.json(), dailyResponse.json()]);
-  dailyData = daily;
-  buildMap(boundaries.features);
-  document.querySelector('#district-count').textContent = String(boundaries.features.length);
-  refreshView();
+  const boundariesResponse = await fetch('data/boundaries.json');
+  if (!boundariesResponse.ok) throw new Error('서울시 행정동 경계를 불러오지 못했습니다.');
+  const boundaries = await boundariesResponse.json();
+  dongFeatures = boundaries.features;
+  buildMap(dongFeatures);
+  document.querySelector('#dong-count').textContent = String(dongFeatures.length);
 
   try {
-    const response = await fetch('/api/periods');
-    if (!response.ok) throw new Error('시간대별 자료 오류');
-    periodData = await response.json();
-    renderPeriodTable();
-    updateSelectedDistrict();
+    const response = await fetch('/api/population');
+    if (!response.ok) throw new Error('서울시 생활인구 API에서 자료를 받지 못했습니다.');
+    populationData = await response.json();
   } catch (error) {
     console.error(error);
-    document.querySelector('#period-date').textContent = '시간대별 자료 없음';
-    renderPeriodTable();
+    document.querySelector('#data-date').textContent = '데이터 연결 실패';
+    document.querySelector('#api-status').textContent = 'API 키 또는 데이터 연결을 확인해 주세요.';
   }
+  refreshView();
 }
 
+hourSlider.addEventListener('input', refreshView);
 start().catch((error) => {
   console.error(error);
-  document.querySelector('#data-date').textContent = '데이터 오류';
-  document.querySelector('#ranking-list').textContent = '최신 자료를 불러오지 못했습니다.';
-  mapElement.innerHTML = '<div class="load-error">지도를 불러오지 못했습니다.<br />페이지를 새로고침해 주세요.</div>';
+  document.querySelector('#data-date').textContent = '경계 데이터 오류';
+  mapElement.innerHTML = '<div class="load-error">서울시 행정동 경계를 불러오지 못했습니다.<br />페이지를 새로고침해 주세요.</div>';
 });
