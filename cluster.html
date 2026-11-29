@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f8fc" />
     <meta name="description" content="새벽 숙박인구와 낮 관광인구의 Moran's I, LISA 집중지역, 상위 20% 중첩을 비교합니다." />
     <title>숙박·관광 중심지 군집 분석 · 서울 단기외국인 생활인구</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
   </head>
   <body>
     <main class="shell">
@@ -47,7 +47,7 @@
             <p id="tourism-moran-summary" class="moran-explanation">낮 인구가 인접 행정동에 모이는 경향을 계산합니다.</p>
           </article>
         </section>
-        <p class="cluster-method-note">행정동 경계의 꼭짓점을 공유하는 Queen 인접성을 사용하고, 행별 가중치는 표준화했습니다. 전역 Moran’s I는 9,999회 순열검정으로 유의성을 표시하며, LISA의 High-High 지역은 9,999회 조건부 순열검정과 FDR 5% 보정 후 표시합니다.</p>
+        <p class="cluster-method-note">행정동 경계의 꼭짓점을 공유하는 Queen 인접성을 사용하고, 행별 가중치는 표준화했습니다. 전역 Moran’s I는 19,999회 순열검정으로 유의성을 표시하며, LISA의 High-High 지역은 19,999회 조건부 순열검정과 FDR 5% 보정 후 표시합니다.</p>
 
         <section class="map-panel" aria-labelledby="cluster-map-title">
           <div class="map-heading">
@@ -74,15 +74,27 @@
           </div>
         </section>
 
-        <section class="overlap-panel" aria-labelledby="overlap-title">
-          <div class="overlap-heading">
-            <div><span class="section-kicker">TOP 20% · JACCARD OVERLAP</span><h2 id="overlap-title">숙박·관광 집중지역 중첩 분석</h2></div>
+        <section class="map-panel" aria-labelledby="top-twenty-map-title">
+          <div class="map-heading top-twenty-map-heading">
+            <div><span class="section-kicker">TOP 20% · JACCARD OVERLAP</span><h2 id="top-twenty-map-title">상위 20% 숙박·관광 중심지</h2></div>
             <div class="overlap-rate"><span>전체 중첩률</span><strong id="overlap-rate-value">—</strong></div>
           </div>
-          <p class="overlap-description">04시 숙박인구와 14시 관광인구를 각각 상위 20%로 선정한 뒤 교집합 ÷ 합집합으로 중첩률을 계산합니다. 동별 중첩도는 양쪽 상위권 100%, 한쪽 상위권 50%, 양쪽 모두 해당 없음 0%로 표시합니다.</p>
-          <div class="overlap-counts"><span>공통 집중지역 <b id="overlap-intersection-count">—</b></span><span>합집합 <b id="overlap-union-count">—</b></span><span>상위 20% 기준 <b id="overlap-cut-count">—</b></span></div>
-          <div class="overlap-scroll-hint">처음에는 중첩도가 높은 행정동 10개가 보입니다. 스크롤하면 전체 행정동을 확인할 수 있습니다.</div>
-          <ol id="overlap-ranking" class="overlap-list" aria-label="행정동별 숙박·관광 집중지역 중첩 순위"><li class="overlap-empty">집중지역을 계산하는 중입니다.</li></ol>
+          <p class="overlap-description">전체 행정동 중 04시 숙박인구와 14시 관광인구가 각각 상위 20%인 구역을 선정합니다. 중첩률은 두 집합의 교집합을 합집합으로 나눈 Jaccard 비율이며, 개별 행정동 점수는 계산하지 않습니다.</p>
+          <div class="map-wrap cluster-map-wrap">
+            <div id="top-twenty-map" aria-label="서울시 행정동별 숙박·관광 인구 상위 20% 중심지 지도"></div>
+            <div class="cluster-legend top-twenty-legend" aria-label="상위 20% 중심지 지도 범례">
+              <div><i class="cluster-legend-chip cluster-legend-chip--sleep"></i><span>숙박인구 상위 20% · 04시</span></div>
+              <div><i class="cluster-legend-chip cluster-legend-chip--tour"></i><span>관광인구 상위 20% · 14시</span></div>
+              <div><i class="cluster-legend-chip cluster-legend-chip--both"></i><span>두 집합 공통 행정동</span></div>
+              <p>상위 인구 기준 지도이며 LISA 유의성 지도와 별도로 계산</p>
+            </div>
+            <button id="top-twenty-map-reset" class="map-reset" type="button" aria-label="상위 20% 지도를 전체 보기로 초기화">전체 지도</button>
+            <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · Ctrl+휠: 확대/축소</div>
+          </div>
+          <div class="map-foot top-twenty-map-foot">
+            <span><i class="tiny-dot"></i>공통 집중지역 <b id="overlap-intersection-count">—</b></span>
+            <span>합집합 <b id="overlap-union-count">—</b> · 상위 20% 기준 <b id="overlap-cut-count">—</b></span>
+          </div>
         </section>
       </section>
 
@@ -91,6 +103,6 @@
         <p>High-High는 해당 행정동과 이웃 행정동의 인구가 모두 평균보다 높은 군집입니다.</p>
       </footer>
     </main>
-    <script src="cluster.js?v=1"></script>
+    <script src="cluster.js?v=2"></script>
   </body>
 </html>

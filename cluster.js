@@ -1,24 +1,21 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const PERMUTATIONS = 9999;
+const PERMUTATIONS = 19999;
 const SIGNIFICANCE = 0.05;
 const valueFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
-const mapElement = document.querySelector('#cluster-map');
+const mapElements = {
+  lisa: document.querySelector('#cluster-map'),
+  topTwenty: document.querySelector('#top-twenty-map'),
+};
 
 let comparisonData = null;
 let features = [];
 let adjacency = [];
-let mapShapes = new Map();
 let selectedCode = null;
-let mapGroup = null;
-let mapScale = 1;
-let mapOffsetX = 0;
-let mapOffsetY = 0;
-let activePan = null;
-let suppressMapClickUntil = 0;
+const maps = new Map();
 let lodgingAnalysis = null;
 let tourismAnalysis = null;
-let overlapRows = [];
+let topTwentySets = { lodging: new Set(), tourism: new Set() };
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -31,7 +28,7 @@ function formatPeople(value) {
 
 function formatPValue(value) {
   if (!Number.isFinite(value)) return '—';
-  return value < 0.001 ? '<0.001' : value.toFixed(3);
+  return value < 0.00001 ? '<0.00001' : value.toFixed(5);
 }
 
 function readMetric(code, metric) {
@@ -249,8 +246,7 @@ function selectTopTwenty(values) {
     .sort((a, b) => b.value - a.value || String(features[a.index].properties.name).localeCompare(String(features[b.index].properties.name), 'ko'));
   const count = Math.ceil(ranked.length * 0.2);
   const selected = new Set(ranked.slice(0, count).map((item) => item.index));
-  const ranks = new Map(ranked.map((item, index) => [item.index, index + 1]));
-  return { ranked, selected, ranks, count };
+  return { selected, count };
 }
 
 function buildOverlap(lodgingValues, tourismValues) {
@@ -259,27 +255,12 @@ function buildOverlap(lodgingValues, tourismValues) {
   const intersection = [...lodging.selected].filter((index) => tourism.selected.has(index));
   const union = new Set([...lodging.selected, ...tourism.selected]);
   const ratio = union.size ? intersection.length / union.size : 0;
-
-  overlapRows = features.map((feature, index) => {
-    const inLodging = lodging.selected.has(index);
-    const inTourism = tourism.selected.has(index);
-    const score = inLodging && inTourism ? 100 : inLodging || inTourism ? 50 : 0;
-    return {
-      index,
-      code: String(feature.properties.code),
-      name: feature.properties.name,
-      inLodging,
-      inTourism,
-      score,
-      rankKey: (lodging.ranks.get(index) ?? Number.MAX_SAFE_INTEGER) + (tourism.ranks.get(index) ?? Number.MAX_SAFE_INTEGER),
-    };
-  }).sort((a, b) => b.score - a.score || a.rankKey - b.rankKey || String(a.name).localeCompare(String(b.name), 'ko'));
-
+  topTwentySets = { lodging: lodging.selected, tourism: tourism.selected };
   document.querySelector('#overlap-rate-value').textContent = `${(ratio * 100).toFixed(1)}%`;
   document.querySelector('#overlap-intersection-count').textContent = `${intersection.length}개 행정동`;
   document.querySelector('#overlap-union-count').textContent = `${union.size}개 행정동`;
   document.querySelector('#overlap-cut-count').textContent = `숙박 ${lodging.count}개 · 관광 ${tourism.count}개`;
-  renderOverlapRows();
+  applyTopTwentyColors();
 }
 
 function lisaLabel(index) {
@@ -291,9 +272,9 @@ function lisaLabel(index) {
   return '유의한 High-High 없음';
 }
 
-function createPattern(defs) {
+function createPattern(defs, id) {
   const pattern = document.createElementNS(SVG_NS, 'pattern');
-  pattern.setAttribute('id', 'cluster-overlap-pattern');
+  pattern.setAttribute('id', id);
   pattern.setAttribute('width', '8');
   pattern.setAttribute('height', '8');
   pattern.setAttribute('patternUnits', 'userSpaceOnUse');
@@ -312,11 +293,13 @@ function createPattern(defs) {
 }
 
 function applyClusterColors() {
-  for (const [index, path] of mapShapes.entries()) {
+  const shapes = maps.get('lisa')?.shapes;
+  if (!shapes) return;
+  for (const [index, path] of shapes.entries()) {
     const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
     const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
     const fill = hasLodging && hasTourism
-      ? 'url(#cluster-overlap-pattern)'
+      ? 'url(#cluster-lisa-overlap-pattern)'
       : hasLodging ? '#f97316' : hasTourism ? '#16a34a' : '#e6edf3';
     path.setAttribute('fill', fill);
     path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
@@ -325,6 +308,29 @@ function applyClusterColors() {
     const title = path.querySelector('title');
     title.textContent = metrics
       ? `${features[index].properties.name} · 새벽 숙박인구 ${formatPeople(metrics.dawnAverage)} · 낮 관광인구 ${formatPeople(metrics.daytimeAverage)} · ${lisaLabel(index)}`
+      : `${features[index].properties.name} · 자료 없음`;
+  }
+}
+
+function applyTopTwentyColors() {
+  const shapes = maps.get('topTwenty')?.shapes;
+  if (!shapes) return;
+  for (const [index, path] of shapes.entries()) {
+    const inLodging = topTwentySets.lodging.has(index);
+    const inTourism = topTwentySets.tourism.has(index);
+    const fill = inLodging && inTourism
+      ? 'url(#cluster-top-twenty-overlap-pattern)'
+      : inLodging ? '#f97316' : inTourism ? '#16a34a' : '#e6edf3';
+    path.setAttribute('fill', fill);
+    path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
+    const code = String(features[index].properties.code);
+    const metrics = comparisonData?.districts?.[code];
+    const membership = inLodging && inTourism
+      ? '숙박·관광 상위 20% 공통 중심지'
+      : inLodging ? '숙박인구 상위 20% 중심지'
+        : inTourism ? '관광인구 상위 20% 중심지' : '상위 20% 중심지 아님';
+    path.querySelector('title').textContent = metrics
+      ? `${features[index].properties.name} · ${membership} · 새벽 숙박인구 ${formatPeople(metrics.dawnAverage)} · 낮 관광인구 ${formatPeople(metrics.daytimeAverage)}`
       : `${features[index].properties.name} · 자료 없음`;
   }
 }
@@ -345,21 +351,23 @@ function updateMoranCard(prefix, analysis, metricLabel) {
   }
 }
 
-function applyMapTransform() {
-  if (!mapGroup) return;
+function applyMapTransform(mapState) {
+  if (!mapState?.group) return;
   const edge = 900;
   const margin = 45;
-  const minOffset = edge * (1 - mapScale) - margin;
-  mapOffsetX = Math.min(margin, Math.max(minOffset, mapOffsetX));
-  mapOffsetY = Math.min(margin, Math.max(minOffset, mapOffsetY));
-  mapGroup.setAttribute('transform', `matrix(${mapScale} 0 0 ${mapScale} ${mapOffsetX} ${mapOffsetY})`);
+  const minOffset = edge * (1 - mapState.scale) - margin;
+  mapState.offsetX = Math.min(margin, Math.max(minOffset, mapState.offsetX));
+  mapState.offsetY = Math.min(margin, Math.max(minOffset, mapState.offsetY));
+  mapState.group.setAttribute('transform', `matrix(${mapState.scale} 0 0 ${mapState.scale} ${mapState.offsetX} ${mapState.offsetY})`);
 }
 
-function resetMapView() {
-  mapScale = 1;
-  mapOffsetX = 0;
-  mapOffsetY = 0;
-  applyMapTransform();
+function resetMapView(id = 'lisa') {
+  const mapState = maps.get(id);
+  if (!mapState) return;
+  mapState.scale = 1;
+  mapState.offsetX = 0;
+  mapState.offsetY = 0;
+  applyMapTransform(mapState);
 }
 
 function pointInSvg(event, svg) {
@@ -369,30 +377,30 @@ function pointInSvg(event, svg) {
   return point.matrixTransform(svg.getScreenCTM().inverse());
 }
 
-function enableMapGestures(svg) {
+function enableMapGestures(svg, mapState) {
   svg.addEventListener('contextmenu', (event) => event.preventDefault());
   svg.addEventListener('pointerdown', (event) => {
     if (event.button !== 2) return;
     event.preventDefault();
     const point = pointInSvg(event, svg);
-    activePan = { pointerId: event.pointerId, startX: point.x, startY: point.y, offsetX: mapOffsetX, offsetY: mapOffsetY, moved: false };
+    mapState.activePan = { pointerId: event.pointerId, startX: point.x, startY: point.y, offsetX: mapState.offsetX, offsetY: mapState.offsetY, moved: false };
     svg.classList.add('is-panning');
     svg.setPointerCapture(event.pointerId);
   });
   svg.addEventListener('pointermove', (event) => {
-    if (!activePan || event.pointerId !== activePan.pointerId) return;
+    if (!mapState.activePan || event.pointerId !== mapState.activePan.pointerId) return;
     const point = pointInSvg(event, svg);
-    const deltaX = point.x - activePan.startX;
-    const deltaY = point.y - activePan.startY;
-    if (Math.hypot(deltaX, deltaY) > 2) activePan.moved = true;
-    mapOffsetX = activePan.offsetX + deltaX;
-    mapOffsetY = activePan.offsetY + deltaY;
-    applyMapTransform();
+    const deltaX = point.x - mapState.activePan.startX;
+    const deltaY = point.y - mapState.activePan.startY;
+    if (Math.hypot(deltaX, deltaY) > 2) mapState.activePan.moved = true;
+    mapState.offsetX = mapState.activePan.offsetX + deltaX;
+    mapState.offsetY = mapState.activePan.offsetY + deltaY;
+    applyMapTransform(mapState);
   });
   const finishPan = (event) => {
-    if (!activePan || event.pointerId !== activePan.pointerId) return;
-    if (activePan.moved) suppressMapClickUntil = Date.now() + 300;
-    activePan = null;
+    if (!mapState.activePan || event.pointerId !== mapState.activePan.pointerId) return;
+    if (mapState.activePan.moved) mapState.suppressMapClickUntil = Date.now() + 300;
+    mapState.activePan = null;
     svg.classList.remove('is-panning');
     if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
   };
@@ -402,27 +410,37 @@ function enableMapGestures(svg) {
     if (!event.ctrlKey) return;
     event.preventDefault();
     const anchor = pointInSvg(event, svg);
-    const nextScale = Math.min(6, Math.max(1, mapScale * Math.exp(-event.deltaY * 0.0015)));
-    const factor = nextScale / mapScale;
-    mapOffsetX = anchor.x - (anchor.x - mapOffsetX) * factor;
-    mapOffsetY = anchor.y - (anchor.y - mapOffsetY) * factor;
-    mapScale = nextScale;
-    applyMapTransform();
+    const nextScale = Math.min(6, Math.max(1, mapState.scale * Math.exp(-event.deltaY * 0.0015)));
+    const factor = nextScale / mapState.scale;
+    mapState.offsetX = anchor.x - (anchor.x - mapState.offsetX) * factor;
+    mapState.offsetY = anchor.y - (anchor.y - mapState.offsetY) * factor;
+    mapState.scale = nextScale;
+    applyMapTransform(mapState);
   }, { passive: false });
 }
 
-function buildMap(inputFeatures) {
+function buildMap(id, inputFeatures, ariaLabel) {
+  const mapState = {
+    shapes: new Map(),
+    group: null,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+    activePan: null,
+    suppressMapClickUntil: 0,
+  };
+  maps.set(id, mapState);
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'seoul-map');
   svg.setAttribute('viewBox', '0 0 900 900');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
-  svg.setAttribute('aria-label', '서울시 행정동별 숙박·관광 중심지 LISA 지도');
+  svg.setAttribute('aria-label', ariaLabel);
   const defs = document.createElementNS(SVG_NS, 'defs');
-  createPattern(defs);
+  createPattern(defs, `cluster-${id === 'lisa' ? 'lisa' : 'top-twenty'}-overlap-pattern`);
   svg.append(defs);
   const project = makeProjector(inputFeatures);
-  mapGroup = document.createElementNS(SVG_NS, 'g');
+  mapState.group = document.createElementNS(SVG_NS, 'g');
   const mapContent = document.createElementNS(SVG_NS, 'g');
 
   inputFeatures.forEach((feature, index) => {
@@ -440,7 +458,7 @@ function buildMap(inputFeatures) {
     path.append(title);
     const code = String(feature.properties.code);
     path.addEventListener('click', () => {
-      if (Date.now() >= suppressMapClickUntil) selectDong(code);
+      if (Date.now() >= mapState.suppressMapClickUntil) selectDong(code);
     });
     path.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -449,11 +467,11 @@ function buildMap(inputFeatures) {
       }
     });
     mapContent.append(path);
-    mapShapes.set(index, path);
+    mapState.shapes.set(index, path);
   });
-  mapGroup.append(mapContent);
-  svg.append(mapGroup);
-  mapElement.replaceChildren(svg);
+  mapState.group.append(mapContent);
+  svg.append(mapState.group);
+  mapElements[id].replaceChildren(svg);
   const bounds = mapContent.getBBox();
   const available = 750;
   if (bounds.width > 0 && bounds.height > 0) {
@@ -462,8 +480,8 @@ function buildMap(inputFeatures) {
     const fitY = 450 - (bounds.y + bounds.height / 2) * fitScale;
     mapContent.setAttribute('transform', `matrix(${fitScale} 0 0 ${fitScale} ${fitX} ${fitY})`);
   }
-  enableMapGestures(svg);
-  resetMapView();
+  enableMapGestures(svg, mapState);
+  resetMapView(id);
 }
 
 function updateSelection() {
@@ -478,62 +496,12 @@ function updateSelection() {
 
 function selectDong(code) {
   selectedCode = code;
-  for (const [index, path] of mapShapes) {
-    path.classList.toggle('is-selected', String(features[index].properties.code) === selectedCode);
-    path.setAttribute('aria-pressed', String(features[index].properties.code) === selectedCode);
+  for (const mapState of maps.values()) {
+    for (const [index, path] of mapState.shapes) {
+      path.classList.toggle('is-selected', String(features[index].properties.code) === selectedCode);
+      path.setAttribute('aria-pressed', String(features[index].properties.code) === selectedCode);
+    }
   }
-  updateSelection();
-  renderOverlapRows();
-}
-
-function membershipLabel(row) {
-  if (row.inLodging && row.inTourism) return '숙박·관광 공통';
-  if (row.inLodging) return '숙박 상위 20%';
-  if (row.inTourism) return '관광 상위 20%';
-  return '상위 20% 외';
-}
-
-function renderOverlapRows() {
-  const container = document.querySelector('#overlap-ranking');
-  container.replaceChildren();
-  if (!comparisonData) {
-    const status = document.createElement('li');
-    status.className = 'overlap-empty';
-    status.textContent = '중첩 분석 자료를 불러오지 못했습니다.';
-    container.append(status);
-    return;
-  }
-  overlapRows.forEach((row, index) => {
-    const listItem = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `overlap-row overlap-row--${row.score === 100 ? 'both' : row.inLodging ? 'lodging' : row.inTourism ? 'tourism' : 'neither'}${selectedCode === row.code ? ' is-selected' : ''}`;
-    button.setAttribute('aria-pressed', String(selectedCode === row.code));
-    button.setAttribute('aria-label', `${row.name}, 집중지역 중첩도 ${row.score}%, ${membershipLabel(row)}`);
-
-    const rank = document.createElement('span');
-    rank.className = 'overlap-rank';
-    rank.textContent = String(index + 1).padStart(2, '0');
-    const name = document.createElement('span');
-    name.className = 'overlap-name';
-    name.textContent = row.name;
-    const track = document.createElement('span');
-    track.className = 'overlap-track';
-    const bar = document.createElement('span');
-    bar.className = 'overlap-bar';
-    bar.style.width = `${row.score}%`;
-    track.append(bar);
-    const rate = document.createElement('span');
-    rate.className = 'overlap-row-rate';
-    rate.textContent = `${row.score}%`;
-    const membership = document.createElement('span');
-    membership.className = 'overlap-membership';
-    membership.textContent = membershipLabel(row);
-    button.append(rank, name, track, rate, membership);
-    button.addEventListener('click', () => selectDong(row.code));
-    listItem.append(button);
-    container.append(listItem);
-  });
   updateSelection();
 }
 
@@ -555,7 +523,8 @@ async function start() {
   const boundaries = await boundariesResponse.json();
   features = boundaries.features;
   document.querySelector('#cluster-dong-count').textContent = String(features.length);
-  buildMap(features);
+  buildMap('lisa', features, '서울시 행정동별 숙박·관광 중심지 LISA 지도');
+  buildMap('topTwenty', features, '서울시 행정동별 숙박·관광 인구 상위 20% 중심지 지도');
   adjacency = buildQueenAdjacency(features);
 
   const dataResponse = await fetch('/api/population-comparison');
@@ -572,11 +541,14 @@ async function start() {
   updateSelection();
 }
 
-document.querySelector('#cluster-map-reset').addEventListener('click', resetMapView);
+document.querySelector('#cluster-map-reset').addEventListener('click', () => resetMapView('lisa'));
+document.querySelector('#top-twenty-map-reset').addEventListener('click', () => resetMapView('topTwenty'));
 start().catch((error) => {
   console.error(error);
   document.querySelector('#cluster-date').textContent = '자료 연결 실패';
   document.querySelector('#cluster-map-period').textContent = '군집 분석 자료를 불러오지 못했습니다.';
   document.querySelector('#overlap-rate-value').textContent = '자료 없음';
-  renderOverlapRows();
+  document.querySelector('#overlap-intersection-count').textContent = '자료 없음';
+  document.querySelector('#overlap-union-count').textContent = '자료 없음';
+  document.querySelector('#overlap-cut-count').textContent = '자료 없음';
 });
