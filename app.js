@@ -7,6 +7,79 @@ let populationData = null;
 let selectedCode = null;
 let dongShapes = new Map();
 let dongFeatures = [];
+let mapGroup = null;
+let mapScale = 1;
+let mapOffsetX = 0;
+let mapOffsetY = 0;
+let activePan = null;
+let suppressMapClickUntil = 0;
+
+function applyMapTransform() {
+  if (!mapGroup) return;
+  const edge = 900;
+  const margin = 100;
+  const minOffset = edge * (1 - mapScale) - margin;
+  mapOffsetX = Math.min(margin, Math.max(minOffset, mapOffsetX));
+  mapOffsetY = Math.min(margin, Math.max(minOffset, mapOffsetY));
+  mapGroup.setAttribute('transform', `translate(${mapOffsetX} ${mapOffsetY}) scale(${mapScale})`);
+}
+
+function pointInSvg(event, svg) {
+  const point = svg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function enableMapGestures(svg) {
+  svg.addEventListener('contextmenu', (event) => event.preventDefault());
+  svg.addEventListener('pointerdown', (event) => {
+    if (event.button !== 2) return;
+    event.preventDefault();
+    const point = pointInSvg(event, svg);
+    activePan = {
+      pointerId: event.pointerId,
+      startX: point.x,
+      startY: point.y,
+      offsetX: mapOffsetX,
+      offsetY: mapOffsetY,
+      moved: false,
+    };
+    svg.classList.add('is-panning');
+    svg.setPointerCapture(event.pointerId);
+  });
+  svg.addEventListener('pointermove', (event) => {
+    if (!activePan || event.pointerId !== activePan.pointerId) return;
+    const point = pointInSvg(event, svg);
+    const deltaX = point.x - activePan.startX;
+    const deltaY = point.y - activePan.startY;
+    if (Math.hypot(deltaX, deltaY) > 2) activePan.moved = true;
+    mapOffsetX = activePan.offsetX + deltaX;
+    mapOffsetY = activePan.offsetY + deltaY;
+    applyMapTransform();
+  });
+
+  const finishPan = (event) => {
+    if (!activePan || event.pointerId !== activePan.pointerId) return;
+    if (activePan.moved) suppressMapClickUntil = Date.now() + 300;
+    activePan = null;
+    svg.classList.remove('is-panning');
+    if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+  };
+  svg.addEventListener('pointerup', finishPan);
+  svg.addEventListener('pointercancel', finishPan);
+
+  svg.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const anchor = pointInSvg(event, svg);
+    const nextScale = Math.min(6, Math.max(1, mapScale * Math.exp(-event.deltaY * 0.0015)));
+    const factor = nextScale / mapScale;
+    mapOffsetX = anchor.x - (anchor.x - mapOffsetX) * factor;
+    mapOffsetY = anchor.y - (anchor.y - mapOffsetY) * factor;
+    mapScale = nextScale;
+    applyMapTransform();
+  }, { passive: false });
+}
 
 function formatPopulation(value) {
   return Number.isFinite(value) ? `${numberFormat.format(Math.round(value))}명` : '자료 없음';
@@ -90,6 +163,11 @@ function buildMap(features) {
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 행정동 경계 지도');
   const project = makeProjector(features);
+  mapScale = 1;
+  mapOffsetX = 0;
+  mapOffsetY = 0;
+  mapGroup = document.createElementNS(SVG_NS, 'g');
+  mapGroup.setAttribute('class', 'map-content');
 
   for (const feature of features) {
     const code = String(feature.properties.code);
@@ -104,16 +182,20 @@ function buildMap(features) {
     const title = document.createElementNS(SVG_NS, 'title');
     title.textContent = feature.properties.name;
     path.append(title);
-    path.addEventListener('click', () => selectDong(code));
+    path.addEventListener('click', () => {
+      if (Date.now() >= suppressMapClickUntil) selectDong(code);
+    });
     path.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         selectDong(code);
       }
     });
-    svg.append(path);
+    mapGroup.append(path);
     dongShapes.set(code, path);
   }
+  svg.append(mapGroup);
+  enableMapGestures(svg);
   mapElement.replaceChildren(svg);
 }
 
@@ -146,7 +228,7 @@ function renderRanking() {
     return { code, name: feature.properties.name, population: getPopulation(code) };
   }).filter((item) => Number.isFinite(item.population))
     .sort((a, b) => b.population - a.population)
-    .slice(0, 5);
+    .slice(0, 20);
 
   if (!ranking.length) {
     const status = document.createElement('p');
