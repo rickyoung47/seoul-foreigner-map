@@ -228,9 +228,22 @@ async function start() {
     features = boundaryData.features;
     document.querySelector('#accommodation-dong-count').textContent = `${features.length}개 행정동`;
     document.querySelector('#accommodation-status').textContent = '업소 수 불러오는 중';
-    const dataResponse = await fetch(`/api/accommodations?type=${encodeURIComponent(type)}`);
-    if (!dataResponse.ok) throw new Error(`${label} 자료를 불러오지 못했습니다.`);
-    accommodationData = await dataResponse.json();
+    const groups = type === 'homestay' ? [1, 2, 3] : [null];
+    const dataResponses = await Promise.all(groups.map((group) => fetch(
+      `/api/accommodations?type=${encodeURIComponent(type)}${group ? `&group=${group}` : ''}`,
+    )));
+    if (dataResponses.some((response) => !response.ok)) throw new Error(`${label} 자료를 불러오지 못했습니다.`);
+    const dataGroups = await Promise.all(dataResponses.map((response) => response.json()));
+    accommodationData = {
+      ...dataGroups[0],
+      countsByDong: Object.fromEntries(Object.keys(dataGroups[0].countsByDong ?? {}).map((code) => [
+        code,
+        dataGroups.reduce((sum, group) => sum + Number(group.countsByDong?.[code] ?? 0), 0),
+      ])),
+      activeRecords: dataGroups.reduce((sum, group) => sum + Number(group.activeRecords ?? 0), 0),
+      mappedLocations: dataGroups.reduce((sum, group) => sum + Number(group.mappedLocations ?? 0), 0),
+      missingCoordinateLocations: dataGroups.reduce((sum, group) => sum + Number(group.missingCoordinateLocations ?? 0), 0),
+    };
     drawMap('density');
     modeButtons.forEach((button) => { button.disabled = false; });
   } catch (error) {

@@ -10,7 +10,13 @@ const SEOUL_BASE = 'http://openapi.seoul.go.kr:8088';
 const CITY_HOMESTAY_BASE = 'https://apis.data.go.kr/1741000/foreigner_city_homestays/info';
 const SEOUL_SERVICE = 'LOCALDATA_031106';
 const PAGE_SIZE = 1000;
+const CITY_PAGE_SIZE = 100;
 const PAGE_CONCURRENCY = 6;
+const CITY_AUTHORITY_GROUPS = [
+  Array.from({ length: 8 }, (_, index) => String(3000000 + index * 10000)),
+  Array.from({ length: 8 }, (_, index) => String(3080000 + index * 10000)),
+  Array.from({ length: 9 }, (_, index) => String(3160000 + index * 10000)),
+];
 
 function jsonResponse(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), {
@@ -111,12 +117,15 @@ function checkCityResponse(payload) {
   }
 }
 
-async function readCityPage(apiKey, pageNo) {
+async function readCityPage(apiKey, pageNo, authorityCode) {
   const url = new URL(CITY_HOMESTAY_BASE);
   url.searchParams.set('serviceKey', apiKey);
   url.searchParams.set('pageNo', String(pageNo));
-  url.searchParams.set('numOfRows', String(PAGE_SIZE));
+  url.searchParams.set('numOfRows', String(CITY_PAGE_SIZE));
   url.searchParams.set('returnType', 'json');
+  url.searchParams.set('cond[OPN_ATMY_GRP_CD::EQ]', authorityCode);
+  url.searchParams.set('cond[SALS_STTS_CD::EQ]', '01');
+  url.searchParams.set('cond[DTL_SALS_STTS_CD::EQ]', '13');
   const response = await fetch(url);
   if (!response.ok) throw new Error('The city homestay API request failed.');
   const payload = await response.json();
@@ -127,27 +136,33 @@ async function readCityPage(apiKey, pageNo) {
   return { rows, total };
 }
 
-async function readAllCityRows(apiKey) {
-  const firstPage = await readCityPage(apiKey, 1);
-  if (firstPage.total === 0) return [];
-  const rows = [...firstPage.rows];
-  if (firstPage.total != null) {
-    const pageNumbers = [];
-    for (let pageNo = 2; pageNo <= Math.ceil(firstPage.total / PAGE_SIZE); pageNo += 1) pageNumbers.push(pageNo);
-    for (let index = 0; index < pageNumbers.length; index += PAGE_CONCURRENCY) {
-      const batch = pageNumbers.slice(index, index + PAGE_CONCURRENCY);
-      const pages = await Promise.all(batch.map((pageNo) => readCityPage(apiKey, pageNo)));
-      for (const page of pages) rows.push(...page.rows);
+async function readAllCityRows(apiKey, groupNumber) {
+  const authorityCodes = CITY_AUTHORITY_GROUPS[groupNumber - 1];
+  const firstPages = [];
+  for (let index = 0; index < authorityCodes.length; index += PAGE_CONCURRENCY) {
+    const batch = authorityCodes.slice(index, index + PAGE_CONCURRENCY);
+    const pages = await Promise.all(batch.map((authorityCode) => readCityPage(apiKey, 1, authorityCode)));
+    firstPages.push(...pages);
+  }
+  const rows = [];
+  const remainingPages = [];
+  for (let index = 0; index < authorityCodes.length; index += 1) {
+    const authorityCode = authorityCodes[index];
+    const firstPage = firstPages[index];
+    if (firstPage.total == null) throw new Error('The city homestay API omitted its row count.');
+    rows.push(...firstPage.rows);
+    for (let pageNo = 2; pageNo <= Math.ceil(firstPage.total / CITY_PAGE_SIZE); pageNo += 1) {
+      remainingPages.push({ authorityCode, pageNo });
     }
-    if (rows.length < firstPage.total) throw new Error('The city homestay API pages were incomplete.');
-    return rows;
   }
-
-  for (let pageNo = 2; pageNo <= 50 && rows.length % PAGE_SIZE === 0 && rows.length > 0; pageNo += 1) {
-    const page = await readCityPage(apiKey, pageNo);
-    rows.push(...page.rows);
-    if (page.rows.length < PAGE_SIZE) break;
+  if (authorityCodes.length + remainingPages.length >= 50) throw new Error('The city homestay page group is too large to fetch safely.');
+  for (let index = 0; index < remainingPages.length; index += PAGE_CONCURRENCY) {
+    const batch = remainingPages.slice(index, index + PAGE_CONCURRENCY);
+    const pages = await Promise.all(batch.map(({ pageNo, authorityCode }) => readCityPage(apiKey, pageNo, authorityCode)));
+    for (const page of pages) rows.push(...page.rows);
   }
+  const expectedRows = firstPages.reduce((sum, page) => sum + (page.total ?? 0), 0);
+  if (rows.length < expectedRows) throw new Error('The city homestay API pages were incomplete.');
   return rows;
 }
 
@@ -251,9 +266,9 @@ function summarizeLocations(rows, dongShapes, source, seoulOnly) {
   };
 }
 
-async function loadAccommodationData(type, env) {
+async function loadAccommodationData(type, env, groupNumber) {
   const [rows, dongShapes] = await Promise.all(type === 'homestay'
-    ? [readAllCityRows(env.FOREIGNER_HOMESTAY_API_KEY || env.DATA_GO_KR_SERVICE_KEY), getDongShapes(env)]
+    ? [readAllCityRows(env.FOREIGNER_HOMESTAY_API_KEY || env.DATA_GO_KR_SERVICE_KEY, groupNumber), getDongShapes(env)]
     : [readAllSeoulRows(env.SEOUL_API_KEY || env.seoul_api_key), getDongShapes(env)]);
   return type === 'homestay'
     ? summarizeLocations(rows, dongShapes, '행정안전부 외국인관광도시민박업 인허가 정보', true)
@@ -261,9 +276,14 @@ async function loadAccommodationData(type, env) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const type = new URL(request.url).searchParams.get('type') || 'homestay';
+  const searchParams = new URL(request.url).searchParams;
+  const type = searchParams.get('type') || 'homestay';
+  const groupNumber = Number(searchParams.get('group'));
   if (!['homestay', 'hanok'].includes(type)) {
     return jsonResponse({ error: '지원하지 않는 업종입니다.' }, 400, { 'cache-control': 'no-store' });
+  }
+  if (type === 'homestay' && (!Number.isInteger(groupNumber) || groupNumber < 1 || groupNumber > CITY_AUTHORITY_GROUPS.length)) {
+    return jsonResponse({ error: '도시민박 자료 그룹은 1, 2, 3 중 하나여야 합니다.' }, 400, { 'cache-control': 'no-store' });
   }
   if (type === 'homestay' && !(env.FOREIGNER_HOMESTAY_API_KEY || env.DATA_GO_KR_SERVICE_KEY)) {
     return jsonResponse({ error: 'FOREIGNER_HOMESTAY_API_KEY is not configured.' }, 503, { 'cache-control': 'no-store' });
@@ -273,12 +293,12 @@ export async function onRequestGet({ request, env }) {
   }
 
   const cache = caches.default;
-  const cacheKey = new Request(new URL(`/api/accommodations?type=${type}&schema=1`, request.url).toString(), { method: 'GET' });
+  const cacheKey = new Request(new URL(`/api/accommodations?type=${type}&group=${type === 'homestay' ? groupNumber : 'all'}&schema=2`, request.url).toString(), { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
   try {
-    const payload = await loadAccommodationData(type, env);
+    const payload = await loadAccommodationData(type, env, groupNumber);
     const response = jsonResponse(payload, 200, { 'cache-control': 'public, max-age=3600, s-maxage=21600' });
     await cache.put(cacheKey, response.clone());
     return response;
