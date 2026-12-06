@@ -3,131 +3,43 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f8fc" />
-    <meta name="description" content="서울시 행정동별 시간대별 단기외국인 생활인구를 확인하는 지도입니다." />
-    <title>서울 단기외국인 생활인구 지도</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <meta name="theme-color" content="#101014" />
+    <meta name="description" content="서울시 행정동별 시간대에 따른 단기외국인 생활인구 지도" />
+    <title>서울을 찾는 외국인 관광객은 어디에 머무를까?</title>
+    <link rel="stylesheet" href="styles.css?v=1" />
+    <link rel="stylesheet" href="journey.css?v=3" />
   </head>
   <body>
-    <main class="shell">
+    <main class="page">
       <header class="topbar">
-        <a class="brand" href="#top" aria-label="서울 단기외국인 생활인구 지도 홈">
-          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-          <span>SEOUL <b>POPULATION</b></span>
-        </a>
-        <nav class="page-switch" aria-label="앱 페이지 전환">
-          <a class="page-tab" href="index.html" aria-current="page">시간대 지도</a>
-          <a class="page-tab" href="compare.html">낮/새벽 인구 비교</a>
-          <a class="page-tab" href="cluster.html">군집 분석</a>
-        </nav>
-        <div class="data-status"><span class="status-dot"></span><span>최신 공개 데이터</span><span class="status-divider"></span><span id="data-date">불러오는 중</span></div>
+        <a class="brand" href="#top">SEOUL <span>·</span> FOREIGN VISITORS</a>
+        <div class="data-status"><i></i><span>단기외국인 생활인구</span><b id="data-date">자료 불러오는 중</b></div>
       </header>
-
-      <section class="intro" id="top">
-        <div>
+      <section class="hero" id="top" aria-labelledby="question">
+        <div class="question-block">
           <p class="eyebrow">SEOUL · SHORT-TERM FOREIGN RESIDENTS</p>
-          <h1>서울 행정동별 단기외국인 생활인구</h1>
-          <p class="lead">가장 최근 일자의 시간대별 생활인구를 행정동 지도에서 살펴보세요.</p>
+          <h1 id="question">서울을 찾는 외국인 관광객은<br /><em>어디에 머무를까?</em></h1>
+          <p class="summary">시간대별 단기외국인 생활인구로 서울의 머무름을 살펴봅니다.</p>
         </div>
-        <div class="intro-note"><span class="note-icon" aria-hidden="true">↗</span><span>서울시 행정동 경계 · 최근 제공 일자<br />국적별 수치가 아닌 전체 외국인 합계</span></div>
-      </section>
-
-      <section class="dashboard" aria-label="행정동별 단기외국인 생활인구 지도">
-        <div class="main-column">
-          <section class="map-panel" aria-labelledby="map-title">
-            <div class="map-heading">
-              <div><span class="section-kicker">SEOUL · ADMINISTRATIVE DONGS</span><h2 id="map-title">행정동별 단기외국인 생활인구</h2></div>
-              <div class="map-count"><b id="dong-count">—</b><span>개 동</span></div>
-            </div>
-            <div class="map-wrap">
-              <div id="map" aria-label="서울시 행정동 인구 지도"></div>
-              <div class="map-legend" aria-label="인구 색상 범례">
-                <div class="legend-title"><span>단기외국인</span><span id="legend-max">—</span></div>
-                <div class="legend-ramp"><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="legend-labels"><span>적음</span><span>많음</span></div>
-              </div>
-              <button id="map-reset" class="map-reset" type="button" aria-label="지도를 전체 보기로 초기화">전체 지도</button>
-              <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · Ctrl+휠: 확대/축소</div>
-            </div>
-            <div class="map-foot"><span><i class="tiny-dot"></i>서울시 행정동 경계</span><span>색이 진할수록 인구가 많습니다</span></div>
-          </section>
-
-          <section class="time-panel" aria-labelledby="time-title">
-            <div class="time-heading">
-              <div><span class="section-kicker">HOURLY VIEW</span><h2 id="time-title">시간대 선택</h2></div>
-              <div class="time-value"><strong id="selected-hour">12:00</strong><span id="hour-date">데이터 연결 대기 중</span></div>
-            </div>
+        <section class="map-card" aria-label="서울시 행정동별 단기외국인 생활인구 지도">
+          <div class="map-meta"><span>SEOUL / ADMINISTRATIVE DONGS</span><span id="dong-count">행정동 경계</span></div>
+          <div class="map-wrap"><div id="map" role="img" aria-label="서울시 행정동별 단기외국인 생활인구"></div></div>
+          <div class="map-bottom"><div class="legend"><span>적음</span><i></i><span>많음</span></div><span id="map-message">색이 밝을수록 생활인구가 많습니다.</span></div>
+        </section>
+        <section class="time-panel" aria-label="시간대 조절">
+          <button id="play-toggle" class="play-toggle" type="button" aria-label="시간대 재생" title="재생">▶</button>
+          <div class="slider-area">
+            <div class="time-readout"><span>선택 시간</span><strong id="selected-hour">12:00</strong></div>
             <label class="visually-hidden" for="hour-slider">시간대 선택, 0시부터 23시</label>
-            <input id="hour-slider" class="hour-slider" type="range" min="0" max="23" step="1" value="12" aria-describedby="hour-help" />
+            <input id="hour-slider" type="range" min="0" max="23" step="1" value="12" />
             <div class="slider-ticks" aria-hidden="true"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>23시</span></div>
-            <p id="hour-help" class="hour-help">막대를 움직이면 지도와 상위 행정동 순위가 선택한 시간대로 바뀝니다.</p>
-          </section>
-
-          <section class="ranking-panel" aria-labelledby="ranking-title">
-            <div class="ranking-heading">
-              <div><span class="section-kicker">TOP 20 · SELECTED HOUR</span><h2 id="ranking-title">단기외국인 생활인구 상위 20개 동</h2></div>
-              <span class="ranking-date" id="ranking-period">시간대 · 날짜</span>
-            </div>
-            <p class="ranking-scroll-hint">처음에는 1~5위가 보입니다. 목록을 스크롤해 20위까지 확인하세요.</p>
-            <div id="ranking-list" class="ranking-list" aria-live="polite"><p class="ranking-loading">순위를 불러오는 중입니다.</p></div>
-          </section>
-
-          <section class="ranking-panel" aria-labelledby="daily-ranking-title">
-            <div class="ranking-heading">
-              <div><span class="section-kicker">TOP 20 · FULL DAY</span><h2 id="daily-ranking-title">하루 전체 생활인구 상위 20개 동</h2></div>
-              <span class="ranking-date" id="daily-ranking-period">날짜 · 24시간 합계</span>
-            </div>
-            <p class="ranking-scroll-hint">최근 일자의 00~23시 생활인구 합계입니다. 처음에는 1~5위가 보이고, 스크롤해 20위까지 확인하세요.</p>
-            <div id="daily-ranking-list" class="ranking-list" aria-live="polite"><p class="ranking-loading">순위를 불러오는 중입니다.</p></div>
-          </section>
-
-          <section class="aggregate-panel" aria-labelledby="aggregate-title">
-            <div class="aggregate-heading">
-              <div><span class="section-kicker">DAY & NIGHT · HOURLY TOTALS</span><h2 id="aggregate-title">주간·야간 생활인구</h2></div>
-              <span class="ranking-date" id="aggregate-date">날짜 · 집계</span>
-            </div>
-            <p class="aggregate-description">주간은 09~18시, 야간은 19~08시 시간대별 인구 합계입니다. 아래 그래프는 야간인구에서 주간인구를 뺀 차이의 절대값이 큰 5개 동을 보여줍니다. 행을 누르면 행정동을 선택할 수 있습니다.</p>
-            <div class="aggregate-pair">
-              <section class="aggregate-card" aria-labelledby="day-title">
-                <div class="aggregate-card-heading"><div><span class="aggregate-period">09~18시 합계</span><h3 id="day-title">주간인구 상위 5개 동</h3></div></div>
-                <ol id="day-ranking" class="aggregate-list" aria-label="주간인구 상위 5개 행정동"></ol>
-              </section>
-              <section class="aggregate-card" aria-labelledby="night-title">
-                <div class="aggregate-card-heading"><div><span class="aggregate-period">19~08시 합계</span><h3 id="night-title">야간인구 상위 5개 동</h3></div></div>
-                <ol id="night-ranking" class="aggregate-list" aria-label="야간인구 상위 5개 행정동"></ol>
-              </section>
-              <section class="aggregate-card" aria-labelledby="lodging-ranking-title">
-                <div class="aggregate-card-heading"><div><span class="aggregate-period">현재 영업중</span><h3 id="lodging-ranking-title">관광숙박업 상위 5개 동</h3></div></div>
-                <ol id="lodging-ranking" class="aggregate-list" aria-label="현재 영업중인 관광숙박업 개수 상위 5개 행정동"></ol>
-              </section>
-            </div>
-            <section class="aggregate-card aggregate-difference" aria-labelledby="difference-title">
-              <div class="aggregate-card-heading"><div><span class="aggregate-period">야간인구 − 주간인구 · 절대값 순위</span><h3 id="difference-title">야간인구와 주간인구 차이 상위 5개 동</h3></div></div>
-              <ol id="difference-ranking" class="aggregate-list" aria-label="야간인구와 주간인구 차이 절대값 상위 5개 행정동"></ol>
-            </section>
-          </section>
-        </div>
-
-        <aside class="side-panel">
-          <section class="selected-card" aria-live="polite" aria-labelledby="district-name">
-            <div class="selection-top"><span class="selection-mark"><span></span></span><span id="selection-state">ADMINISTRATIVE DONG</span></div>
-            <p class="muted-label">선택한 행정동</p>
-            <h2 id="district-name">행정동을 선택하세요</h2>
-            <div class="selected-value"><strong id="district-population">자료 없음</strong></div>
-            <div class="selected-lodging"><span>현재 영업중 관광숙박업</span><strong id="lodging-count">행정동 선택</strong></div>
-            <div class="selection-rule"></div>
-            <div class="selected-meta"><span>선택 시간</span><b id="district-time">12:00 기준</b></div>
-            <p id="selection-message" class="selection-message">지도에서 행정동을 선택하면 해당 시간대의 인구를 보여드립니다.</p>
-          </section>
-          <div class="api-note"><span class="info-icon" aria-hidden="true">i</span><p id="api-status">생활인구는 전체 외국인 합계만 사용합니다. 관광숙박업은 영업중이며 위치 좌표가 있는 업소만 행정동별로 집계합니다.</p></div>
-        </aside>
+          </div>
+        </section>
+        <footer class="footnote">자료: 서울특별시·KT, [단기외국인] 행정동별 서울 생활인구(250m) · 서울시 행정동 경계</footer>
       </section>
-
-      <footer class="page-footer">
-        <div><b>자료 출처</b><span>생활인구: 서울특별시·KT · 관광숙박업: <a href="https://data.seoul.go.kr/dataList/OA-16043/S/1/datasetView.do" target="_blank" rel="noreferrer">서울 열린데이터광장 인허가 정보</a> · 경계: <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">통계청 SGIS</a></span></div>
-        <p><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">[단기외국인] 행정동별 서울 생활인구(250m)</a> · Open API 최신 제공 일자</p>
-      </footer>
     </main>
-    <script src="app.js?v=6"></script>
+    <nav class="page-arrows" aria-label="페이지 이동"><a href="compare.html" aria-label="다음 페이지: 숙박하는 동네와 관광하는 동네" title="다음 페이지">→</a></nav>
+    <script src="app.js?v=1"></script>
+    <script src="navigation.js?v=2"></script>
   </body>
 </html>

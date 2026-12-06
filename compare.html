@@ -3,91 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f8fc" />
-    <meta name="description" content="최근 7개 제공일의 서울 행정동별 새벽·낮 단기외국인 생활인구 평균과 배율을 비교합니다." />
-    <title>낮/새벽 인구 비교 · 서울 단기외국인 생활인구</title>
+    <meta name="theme-color" content="#101014" />
+    <meta name="description" content="서울시 행정동별 숙박하는 동네와 관광하는 동네를 비교하는 지도" />
+    <title>숙박하는 동네와 관광하는 동네는 어디일까?</title>
     <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="journey.css?v=4" />
   </head>
   <body>
-    <main class="shell">
-      <header class="topbar">
-        <a class="brand" href="index.html" aria-label="서울 단기외국인 생활인구 지도 홈">
-          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-          <span>SEOUL <b>POPULATION</b></span>
-        </a>
-        <nav class="page-switch" aria-label="앱 페이지 전환">
-          <a class="page-tab" href="index.html">시간대 지도</a>
-          <a class="page-tab" href="compare.html" aria-current="page">낮/새벽 인구 비교</a>
-          <a class="page-tab" href="cluster.html">군집 분석</a>
-        </nav>
-        <div class="data-status"><span class="status-dot"></span><span>최근 7개 제공일 평균</span><span class="status-divider"></span><span id="comparison-date">불러오는 중</span></div>
-      </header>
-
-      <section class="intro" id="top">
-        <div>
-          <p class="eyebrow">DAY × DAWN · SHORT-TERM FOREIGN RESIDENTS</p>
-          <h1>낮/새벽 인구 비교</h1>
-          <p class="lead">최근 7개 제공일의 04시와 14시 행정동별 평균을 비교합니다.</p>
-        </div>
-        <div class="intro-note"><span class="note-icon" aria-hidden="true">↗</span><span>낮/새벽 배율 = 14시 평균 ÷ 04시 평균<br />1 미만은 숙박, 1 초과는 관광하는 동네</span></div>
-      </section>
-
-      <section class="comparison-page" aria-label="서울 행정동 낮과 새벽 단기외국인 생활인구 비교">
-        <section class="map-panel" aria-labelledby="comparison-map-title">
-          <div class="map-heading">
-            <div><span class="section-kicker">SEOUL · DAY / DAWN RATIO</span><h2 id="comparison-map-title">행정동별 낮/새벽 배율</h2></div>
-            <div class="map-count"><b id="comparison-dong-count">—</b><span>개 동</span></div>
-          </div>
-          <div class="map-wrap comparison-map-wrap">
-            <div id="comparison-map" aria-label="서울시 행정동별 낮/새벽 인구 배율 지도"></div>
-            <div class="ratio-legend" aria-label="배율에 따른 지도 색상 범례">
-              <div class="ratio-legend-group">
-                <div class="ratio-legend-label"><b>숙박하는 동네</b><span>배율 &lt; 1</span></div>
-                <div class="ratio-swatches ratio-swatches--sleep"><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-              <div class="ratio-legend-group">
-                <div class="ratio-legend-label"><b>관광하는 동네</b><span>배율 &gt; 1</span></div>
-                <div class="ratio-swatches ratio-swatches--tour"><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-              <p>배율 1은 회색 · 1에서 차이가 클수록 진합니다</p>
-            </div>
-            <button id="comparison-map-reset" class="map-reset" type="button" aria-label="지도를 전체 보기로 초기화">전체 지도</button>
-            <div class="map-hint">좌클릭: 행정동 선택 · 우클릭 드래그: 지도 이동 · Ctrl+휠: 확대/축소</div>
-          </div>
-          <div class="map-foot"><span><i class="tiny-dot"></i>서울시 행정동 경계</span><span id="comparison-period">최근 7개 제공일 데이터를 불러오는 중</span></div>
-          <div class="comparison-selection" aria-live="polite">
-            <div class="comparison-selection-name"><span class="section-kicker">SELECTED DONG</span><strong id="comparison-selected-name">행정동을 선택하세요</strong></div>
-            <div class="comparison-selection-metric"><span>04시 새벽 평균</span><b id="comparison-dawn-average">—</b></div>
-            <div class="comparison-selection-metric"><span>14시 낮 평균</span><b id="comparison-day-average">—</b></div>
-            <div class="comparison-selection-metric"><span>낮/새벽 배율</span><b id="comparison-ratio">—</b></div>
-          </div>
+    <main class="page">
+      <header class="topbar"><a class="brand" href="index.html">SEOUL <span>·</span> FOREIGN VISITORS</a><div class="data-status"><i></i><span>최근 7개 제공일 평균</span><b id="comparison-date">불러오는 중</b></div></header>
+      <section class="hero" aria-labelledby="question">
+        <div class="question-block"><p class="eyebrow">DAY × DAWN · STAY / EXPLORE</p><h1 id="question">숙박하는 동네와 관광하는 동네는<br /><em>어디일까?</em></h1><p class="summary">새벽 4시와 낮 2시의 행정동별 생활인구를 비교합니다.</p></div>
+        <section class="map-card" aria-label="서울시 행정동별 숙박 및 관광 생활인구 비교 지도">
+          <div class="map-meta"><span>SEOUL / DAY TO DAWN RATIO</span><span id="comparison-dong-count">행정동 경계</span></div>
+          <div class="map-wrap comparison-map-wrap"><div id="comparison-map" role="img" aria-label="서울시 행정동별 낮과 새벽 인구 비교 지도"></div></div>
+          <div class="comparison-legend comparison-legend--ratio"><div><i class="legend-sleep"></i><span>숙박 위주</span></div><div><i class="legend-equal"></i><span>배율 1</span></div><div><i class="legend-tour"></i><span>관광 위주</span></div></div>
+          <div class="map-bottom"><span>최근 7개 제공일 기준</span><span id="comparison-period">자료 불러오는 중</span></div>
         </section>
-
-        <section class="comparison-rankings" aria-label="배율별 행정동 순위">
-          <article class="comparison-ranking-panel" aria-labelledby="sleeping-title">
-            <div class="comparison-ranking-heading">
-              <div><span class="section-kicker">RATIO BELOW 1</span><h2 id="sleeping-title">숙박하는 동네 <span id="sleeping-count" class="dong-count-badge">—</span></h2></div>
-              <span class="comparison-ranking-marker comparison-ranking-marker--sleep" aria-hidden="true"></span>
-            </div>
-            <p class="comparison-ranking-description">낮/새벽 배율이 낮은 순서입니다. 처음 10개가 보이며 스크롤하면 전체 행정동을 볼 수 있습니다.</p>
-            <ol id="sleeping-ranking" class="aggregate-list comparison-ranking-list" aria-label="숙박하는 동네 배율 순위"></ol>
-          </article>
-          <article class="comparison-ranking-panel" aria-labelledby="touring-title">
-            <div class="comparison-ranking-heading">
-              <div><span class="section-kicker">RATIO ABOVE 1</span><h2 id="touring-title">관광하는 동네 <span id="touring-count" class="dong-count-badge">—</span></h2></div>
-              <span class="comparison-ranking-marker comparison-ranking-marker--tour" aria-hidden="true"></span>
-            </div>
-            <p class="comparison-ranking-description">낮/새벽 배율이 높은 순서입니다. 처음 10개가 보이며 스크롤하면 전체 행정동을 볼 수 있습니다.</p>
-            <ol id="touring-ranking" class="aggregate-list comparison-ranking-list" aria-label="관광하는 동네 배율 순위"></ol>
-          </article>
-        </section>
+        <footer class="footnote">자료: 서울특별시·KT · 04시 새벽 평균 대비 14시 낮 평균 비율</footer>
       </section>
-
-      <footer class="page-footer">
-        <div><b>자료 출처</b><span><a href="https://data.seoul.go.kr/dataList/OA-23018/S/1/datasetView.do" target="_blank" rel="noreferrer">[단기외국인] 서울 생활인구 Open API</a> · 출처: 서울특별시·KT, 서울시 통신데이터</span></div>
-        <p>04시·14시 평균은 최근 7개 제공일의 수치 데이터 기준입니다.</p>
-      </footer>
+      <div class="logic-support" aria-hidden="true"><button id="comparison-map-reset" type="button"></button><span id="comparison-selected-name"></span><span id="comparison-dawn-average"></span><span id="comparison-day-average"></span><span id="comparison-ratio"></span><span id="sleeping-count"></span><span id="touring-count"></span><ol id="sleeping-ranking"></ol><ol id="touring-ranking"></ol></div>
     </main>
-    <script src="compare.js?v=1"></script>
+    <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="index.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="cluster.html" aria-label="다음 페이지: 숙박과 관광 중심지" title="다음 페이지">→</a></nav>
+    <script src="compare.js?v=5"></script>
+    <script src="navigation.js?v=2"></script>
   </body>
 </html>

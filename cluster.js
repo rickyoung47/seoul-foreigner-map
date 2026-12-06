@@ -3,10 +3,7 @@ const PERMUTATIONS = 19999;
 const SIGNIFICANCE = 0.05;
 const valueFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
-const mapElements = {
-  lisa: document.querySelector('#cluster-map'),
-  topTwenty: document.querySelector('#top-twenty-map'),
-};
+const mapElements = { lisa: document.querySelector('#cluster-map') };
 
 let comparisonData = null;
 let features = [];
@@ -15,7 +12,6 @@ let selectedCode = null;
 const maps = new Map();
 let lodgingAnalysis = null;
 let tourismAnalysis = null;
-let topTwentySets = { lodging: new Set(), tourism: new Set() };
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -56,13 +52,13 @@ function makeProjector(inputFeatures) {
   const ys = positions.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const viewSize = 900, padding = 75;
-  const scale = Math.min((viewSize - padding * 2) / (maxX - minX), (viewSize - padding * 2) / (maxY - minY));
-  const offsetX = (viewSize - (maxX - minX) * scale) / 2;
-  const offsetY = (viewSize - (maxY - minY) * scale) / 2;
+  const viewWidth = 900, viewHeight = 610, paddingX = 30, paddingY = 24;
+  const scale = Math.min((viewWidth - paddingX * 2) / (maxX - minX), (viewHeight - paddingY * 2) / (maxY - minY));
+  const offsetX = (viewWidth - (maxX - minX) * scale) / 2;
+  const offsetY = (viewHeight - (maxY - minY) * scale) / 2;
   return ([longitude, latitude]) => [
     offsetX + (longitude * cosine - minX) * scale,
-    viewSize - offsetY - (latitude - minY) * scale,
+    viewHeight - offsetY - (latitude - minY) * scale,
   ];
 }
 
@@ -240,29 +236,6 @@ async function analyzeMoran(values, queenNeighbors, seed) {
   return { moranI: observedMoran, pValue: globalP, localByFeature, hotspots, sampleSize: n };
 }
 
-function selectTopTwenty(values) {
-  const ranked = values.map((value, index) => ({ index, value }))
-    .filter((item) => Number.isFinite(item.value))
-    .sort((a, b) => b.value - a.value || String(features[a.index].properties.name).localeCompare(String(features[b.index].properties.name), 'ko'));
-  const count = Math.ceil(ranked.length * 0.2);
-  const selected = new Set(ranked.slice(0, count).map((item) => item.index));
-  return { selected, count };
-}
-
-function buildOverlap(lodgingValues, tourismValues) {
-  const lodging = selectTopTwenty(lodgingValues);
-  const tourism = selectTopTwenty(tourismValues);
-  const intersection = [...lodging.selected].filter((index) => tourism.selected.has(index));
-  const union = new Set([...lodging.selected, ...tourism.selected]);
-  const ratio = union.size ? intersection.length / union.size : 0;
-  topTwentySets = { lodging: lodging.selected, tourism: tourism.selected };
-  document.querySelector('#overlap-rate-value').textContent = `${(ratio * 100).toFixed(1)}%`;
-  document.querySelector('#overlap-intersection-count').textContent = `${intersection.length}개 행정동`;
-  document.querySelector('#overlap-union-count').textContent = `${union.size}개 행정동`;
-  document.querySelector('#overlap-cut-count').textContent = `숙박 ${lodging.count}개 · 관광 ${tourism.count}개`;
-  applyTopTwentyColors();
-}
-
 function lisaLabel(index) {
   const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
   const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
@@ -272,26 +245,6 @@ function lisaLabel(index) {
   return '유의한 High-High 없음';
 }
 
-function createPattern(defs, id) {
-  const pattern = document.createElementNS(SVG_NS, 'pattern');
-  pattern.setAttribute('id', id);
-  pattern.setAttribute('width', '8');
-  pattern.setAttribute('height', '8');
-  pattern.setAttribute('patternUnits', 'userSpaceOnUse');
-  pattern.setAttribute('patternTransform', 'rotate(45)');
-  const orange = document.createElementNS(SVG_NS, 'rect');
-  orange.setAttribute('width', '4');
-  orange.setAttribute('height', '8');
-  orange.setAttribute('fill', '#f97316');
-  const green = document.createElementNS(SVG_NS, 'rect');
-  green.setAttribute('x', '4');
-  green.setAttribute('width', '4');
-  green.setAttribute('height', '8');
-  green.setAttribute('fill', '#16a34a');
-  pattern.append(orange, green);
-  defs.append(pattern);
-}
-
 function applyClusterColors() {
   const shapes = maps.get('lisa')?.shapes;
   if (!shapes) return;
@@ -299,8 +252,8 @@ function applyClusterColors() {
     const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
     const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
     const fill = hasLodging && hasTourism
-      ? 'url(#cluster-lisa-overlap-pattern)'
-      : hasLodging ? '#f97316' : hasTourism ? '#16a34a' : '#e6edf3';
+      ? '#e9d5ff'
+      : hasLodging ? '#53436a' : hasTourism ? '#9f7acb' : '#25232b';
     path.setAttribute('fill', fill);
     path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
     const code = String(features[index].properties.code);
@@ -308,29 +261,6 @@ function applyClusterColors() {
     const title = path.querySelector('title');
     title.textContent = metrics
       ? `${features[index].properties.name} · 새벽 숙박인구 ${formatPeople(metrics.dawnAverage)} · 낮 관광인구 ${formatPeople(metrics.daytimeAverage)} · ${lisaLabel(index)}`
-      : `${features[index].properties.name} · 자료 없음`;
-  }
-}
-
-function applyTopTwentyColors() {
-  const shapes = maps.get('topTwenty')?.shapes;
-  if (!shapes) return;
-  for (const [index, path] of shapes.entries()) {
-    const inLodging = topTwentySets.lodging.has(index);
-    const inTourism = topTwentySets.tourism.has(index);
-    const fill = inLodging && inTourism
-      ? 'url(#cluster-top-twenty-overlap-pattern)'
-      : inLodging ? '#f97316' : inTourism ? '#16a34a' : '#e6edf3';
-    path.setAttribute('fill', fill);
-    path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
-    const code = String(features[index].properties.code);
-    const metrics = comparisonData?.districts?.[code];
-    const membership = inLodging && inTourism
-      ? '숙박·관광 상위 20% 공통 중심지'
-      : inLodging ? '숙박인구 상위 20% 중심지'
-        : inTourism ? '관광인구 상위 20% 중심지' : '상위 20% 중심지 아님';
-    path.querySelector('title').textContent = metrics
-      ? `${features[index].properties.name} · ${membership} · 새벽 숙박인구 ${formatPeople(metrics.dawnAverage)} · 낮 관광인구 ${formatPeople(metrics.daytimeAverage)}`
       : `${features[index].properties.name} · 자료 없음`;
   }
 }
@@ -432,13 +362,10 @@ function buildMap(id, inputFeatures, ariaLabel) {
   maps.set(id, mapState);
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'seoul-map');
-  svg.setAttribute('viewBox', '0 0 900 900');
+  svg.setAttribute('viewBox', '0 0 900 610');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', ariaLabel);
-  const defs = document.createElementNS(SVG_NS, 'defs');
-  createPattern(defs, `cluster-${id === 'lisa' ? 'lisa' : 'top-twenty'}-overlap-pattern`);
-  svg.append(defs);
   const project = makeProjector(inputFeatures);
   mapState.group = document.createElementNS(SVG_NS, 'g');
   const mapContent = document.createElementNS(SVG_NS, 'g');
@@ -448,7 +375,7 @@ function buildMap(id, inputFeatures, ariaLabel) {
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#e6edf3');
+    path.setAttribute('fill', '#25232b');
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', feature.properties.name);
@@ -472,14 +399,6 @@ function buildMap(id, inputFeatures, ariaLabel) {
   mapState.group.append(mapContent);
   svg.append(mapState.group);
   mapElements[id].replaceChildren(svg);
-  const bounds = mapContent.getBBox();
-  const available = 750;
-  if (bounds.width > 0 && bounds.height > 0) {
-    const fitScale = Math.min(available / bounds.width, available / bounds.height);
-    const fitX = 450 - (bounds.x + bounds.width / 2) * fitScale;
-    const fitY = 450 - (bounds.y + bounds.height / 2) * fitScale;
-    mapContent.setAttribute('transform', `matrix(${fitScale} 0 0 ${fitScale} ${fitX} ${fitY})`);
-  }
   enableMapGestures(svg, mapState);
   resetMapView(id);
 }
@@ -514,7 +433,6 @@ async function setClusterData() {
   tourismAnalysis = await analyzeMoran(tourismValues, adjacency, 8172402);
   updateMoranCard('tourism', tourismAnalysis, '14시 평균');
   applyClusterColors();
-  buildOverlap(lodgingValues, tourismValues);
 }
 
 async function start() {
@@ -524,7 +442,6 @@ async function start() {
   features = boundaries.features;
   document.querySelector('#cluster-dong-count').textContent = String(features.length);
   buildMap('lisa', features, '서울시 행정동별 숙박·관광 중심지 LISA 지도');
-  buildMap('topTwenty', features, '서울시 행정동별 숙박·관광 인구 상위 20% 중심지 지도');
   adjacency = buildQueenAdjacency(features);
 
   const dataResponse = await fetch('/api/population-comparison');
@@ -542,13 +459,8 @@ async function start() {
 }
 
 document.querySelector('#cluster-map-reset').addEventListener('click', () => resetMapView('lisa'));
-document.querySelector('#top-twenty-map-reset').addEventListener('click', () => resetMapView('topTwenty'));
 start().catch((error) => {
   console.error(error);
   document.querySelector('#cluster-date').textContent = '자료 연결 실패';
   document.querySelector('#cluster-map-period').textContent = '군집 분석 자료를 불러오지 못했습니다.';
-  document.querySelector('#overlap-rate-value').textContent = '자료 없음';
-  document.querySelector('#overlap-intersection-count').textContent = '자료 없음';
-  document.querySelector('#overlap-union-count').textContent = '자료 없음';
-  document.querySelector('#overlap-cut-count').textContent = '자료 없음';
 });

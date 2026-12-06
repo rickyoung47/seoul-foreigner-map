@@ -62,13 +62,13 @@ function makeProjector(features) {
   const ys = positions.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const viewSize = 900, padding = 75;
-  const scale = Math.min((viewSize - padding * 2) / (maxX - minX), (viewSize - padding * 2) / (maxY - minY));
-  const offsetX = (viewSize - (maxX - minX) * scale) / 2;
-  const offsetY = (viewSize - (maxY - minY) * scale) / 2;
+  const viewWidth = 900, viewHeight = 610, paddingX = 30, paddingY = 24;
+  const scale = Math.min((viewWidth - paddingX * 2) / (maxX - minX), (viewHeight - paddingY * 2) / (maxY - minY));
+  const offsetX = (viewWidth - (maxX - minX) * scale) / 2;
+  const offsetY = (viewHeight - (maxY - minY) * scale) / 2;
   return ([longitude, latitude]) => [
     offsetX + (longitude * cosine - minX) * scale,
-    viewSize - offsetY - (latitude - minY) * scale,
+    viewHeight - offsetY - (latitude - minY) * scale,
   ];
 }
 
@@ -160,7 +160,7 @@ function resetMapView() {
 function buildMap(features) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'seoul-map');
-  svg.setAttribute('viewBox', '0 0 900 900');
+  svg.setAttribute('viewBox', '0 0 900 610');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 행정동별 낮/새벽 배율 지도');
@@ -176,7 +176,7 @@ function buildMap(features) {
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#e8eef5');
+    path.setAttribute('fill', '#25232b');
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', feature.properties.name);
@@ -199,15 +199,6 @@ function buildMap(features) {
   mapGroup.append(mapContent);
   svg.append(mapGroup);
   mapElement.replaceChildren(svg);
-  const bounds = mapContent.getBBox();
-  const fitPadding = 75;
-  const available = 900 - fitPadding * 2;
-  if (bounds.width > 0 && bounds.height > 0) {
-    const fitScale = Math.min(available / bounds.width, available / bounds.height);
-    const fitX = 450 - (bounds.x + bounds.width / 2) * fitScale;
-    const fitY = 450 - (bounds.y + bounds.height / 2) * fitScale;
-    mapContent.setAttribute('transform', `matrix(${fitScale} 0 0 ${fitScale} ${fitX} ${fitY})`);
-  }
   enableMapGestures(svg);
   resetMapView();
 }
@@ -217,17 +208,13 @@ function getMaxFiniteDeviation(rows) {
 }
 
 function colorForRatio(ratio, maxDeviation, hasInfiniteRatio) {
-  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#e8eef5';
-  if (ratio === 1) return '#dbe3eb';
-  let strength = ratio === Infinity
-    ? 1
-    : maxDeviation > 0 ? Math.abs(ratio - 1) / maxDeviation : 0;
-  if (hasInfiniteRatio && ratio !== Infinity) strength *= 0.82;
-  const palette = ratio < 1
-    ? ['#fff7ed', '#ffedd5', '#fed7aa', '#fb923c', '#c2410c']
-    : ['#f0fdf4', '#dcfce7', '#bbf7d0', '#4ade80', '#15803d'];
-  const shade = Math.min(palette.length - 1, Math.floor(strength * palette.length));
-  return palette[shade];
+  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#25232b';
+  if (ratio === 1) return '#4d4955';
+  const deviation = ratio === Infinity ? maxDeviation : Math.abs(Math.log(Math.max(ratio, 1e-9)));
+  const strength = maxDeviation > 0 ? Math.max(0, Math.min(1, deviation / maxDeviation)) : 0;
+  const target = ratio < 1 ? [173, 122, 203] : [75, 157, 242];
+  const neutral = [77, 73, 85];
+  return `rgb(${neutral.map((channel, index) => Math.round(channel + (target[index] - channel) * strength)).join(',')})`;
 }
 
 function updateMapColors() {
@@ -235,8 +222,8 @@ function updateMapColors() {
     code: String(feature.properties.code),
     ratio: getMetrics(String(feature.properties.code))?.ratio ?? null,
   }));
-  const maxDeviation = getMaxFiniteDeviation(rows);
   const hasInfiniteRatio = rows.some((item) => item.ratio === Infinity);
+  const maxDeviation = Math.max(...rows.map((item) => Number.isFinite(item.ratio) && item.ratio > 0 ? Math.abs(Math.log(item.ratio)) : 0), hasInfiniteRatio ? 1 : 0);
   for (const row of rows) {
     const path = comparisonShapes.get(row.code);
     if (!path) continue;

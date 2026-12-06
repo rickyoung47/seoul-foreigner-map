@@ -2,9 +2,7 @@
 .wrangler
 .gitignore
 .assetsignore
-README.md
-env
-env.
 .env
 .env.*
 .dev.vars
+README.md

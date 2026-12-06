@@ -1,0 +1,244 @@
+const mapTarget = document.querySelector('#accommodation-map');
+const label = document.body.dataset.accommodationLabel || '숙박업';
+const type = document.body.dataset.accommodation;
+const ns = 'http://www.w3.org/2000/svg';
+const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+const decimalFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+const modeButtons = [...document.querySelectorAll('[data-map-mode]')];
+let features = null;
+let accommodationData = null;
+let populationData = null;
+let populationRequest = null;
+let currentMode = 'density';
+
+function collectPoints(value, output) {
+  if (!Array.isArray(value)) return;
+  if (typeof value[0] === 'number' && typeof value[1] === 'number') output.push(value);
+  else value.forEach((child) => collectPoints(child, output));
+}
+
+function projector(sourceFeatures) {
+  const points = [];
+  sourceFeatures.forEach((feature) => collectPoints(feature.geometry.coordinates, points));
+  const centerLat = points.reduce((sum, point) => sum + point[1], 0) / points.length;
+  const cosine = Math.cos(centerLat * Math.PI / 180);
+  const xs = points.map(([longitude]) => longitude * cosine);
+  const ys = points.map(([, latitude]) => latitude);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const width = 900, height = 610, paddingX = 30, paddingY = 24;
+  const scale = Math.min((width - paddingX * 2) / (maxX - minX), (height - paddingY * 2) / (maxY - minY));
+  const offsetX = (width - (maxX - minX) * scale) / 2;
+  const offsetY = (height - (maxY - minY) * scale) / 2;
+  return ([longitude, latitude]) => [offsetX + (longitude * cosine - minX) * scale, height - offsetY - (latitude - minY) * scale];
+}
+
+function geometryPath(geometry, project) {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.map((polygon) => polygon.map((ring) => ring.map((point, index) => {
+    const [x, y] = project(point);
+    return `${index ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
+  }).join(' ') + ' Z').join(' ')).join(' ');
+}
+
+function densityColor(value, maximum) {
+  const stops = [[228, 217, 241], [180, 155, 230], [73, 43, 114]];
+  const strength = maximum > 0 ? Math.sqrt(Math.max(0, Math.min(1, value / maximum))) : 0;
+  const scaled = strength * (stops.length - 1);
+  const index = Math.min(stops.length - 2, Math.floor(scaled));
+  const fraction = scaled - index;
+  const rgb = stops[index].map((channel, i) => Math.round(channel + (stops[index + 1][i] - channel) * fraction));
+  return `rgb(${rgb.join(',')})`;
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function percentileRank(value, values) {
+  if (values.length < 2) return 0.5;
+  let below = 0, equal = 0;
+  for (const candidate of values) {
+    if (candidate < value) below += 1;
+    else if (candidate === value) equal += 1;
+  }
+  return (below + Math.max(0, equal - 1) / 2) / (values.length - 1);
+}
+
+function interpolateColor(start, end, strength) {
+  const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * strength));
+  return `rgb(${rgb.join(',')})`;
+}
+
+function pearson(records) {
+  if (records.length < 2) return null;
+  const meanNight = records.reduce((sum, row) => sum + row.night, 0) / records.length;
+  const meanDensity = records.reduce((sum, row) => sum + row.density, 0) / records.length;
+  let covariance = 0, nightVariance = 0, densityVariance = 0;
+  for (const row of records) {
+    const nightDelta = row.night - meanNight;
+    const densityDelta = row.density - meanDensity;
+    covariance += nightDelta * densityDelta;
+    nightVariance += nightDelta ** 2;
+    densityVariance += densityDelta ** 2;
+  }
+  const denominator = Math.sqrt(nightVariance * densityVariance);
+  return denominator ? covariance / denominator : null;
+}
+
+function setModeButtons(mode) {
+  currentMode = mode;
+  for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mapMode === mode));
+}
+
+function setLegend(mode) {
+  const legend = document.querySelector('#accommodation-legend');
+  if (mode === 'density') {
+    legend.className = 'density-legend';
+    legend.innerHTML = '<span>낮음</span><i></i><span>높음</span><small>업소 수 / km² × 100</small>';
+  } else {
+    legend.className = 'relationship-legend';
+    legend.innerHTML = '<span class="relationship-legend__key"><i class="relationship-legend__black"></i>기준 미달·자료 없음</span><span class="relationship-legend__key"><i class="relationship-legend__color"></i>두 지표 모두 중앙값 초과</span><div class="relationship-legend__ramp"><span>연함</span><i></i><span>진함</span><small>두 값의 상대 수준</small></div>';
+  }
+}
+
+function drawMap(mode = currentMode) {
+  if (!features || !accommodationData) return;
+  const project = projector(features);
+  const densities = new Map();
+  let maximum = 0;
+  for (const feature of features) {
+    const code = String(feature.properties.code);
+    const count = Number(accommodationData.countsByDong?.[code] ?? 0);
+    const area = Number(accommodationData.areaKm2ByDong?.[code] ?? 0);
+    const density = area > 0 ? count / area * 100 : 0;
+    densities.set(code, { count, area, density });
+    maximum = Math.max(maximum, density);
+  }
+
+  const records = [];
+  if (mode === 'relationship' && populationData) {
+    for (const feature of features) {
+      const code = String(feature.properties.code);
+      const metric = densities.get(code);
+      const night = Number(populationData.districts?.[code]?.values?.[4]);
+      if (!metric || !Number.isFinite(night) || metric.area <= 0) continue;
+      records.push({ code, night, ...metric });
+    }
+  }
+
+  const nightMedian = records.length ? median(records.map((row) => row.night)) : 0;
+  const densityMedian = records.length ? median(records.map((row) => row.density)) : 0;
+  const nightValues = records.map((row) => row.night);
+  const densityValues = records.map((row) => row.density);
+  const comparisonRows = new Map(records.map((row) => [row.code, row]));
+  const correlation = records.length ? pearson(records) : null;
+
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 900 610');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('aria-label', mode === 'density'
+    ? `서울시 행정동별 ${label} 밀도`
+    : `서울시 행정동별 04시 생활인구와 ${label} 밀도 비교`);
+
+  for (const feature of features) {
+    const code = String(feature.properties.code);
+    const metric = densities.get(code);
+    const row = comparisonRows.get(code);
+    const bothHigh = Boolean(mode === 'relationship' && row && row.night > nightMedian && row.density > densityMedian);
+    const rank = row ? Math.min(percentileRank(row.night, nightValues), percentileRank(row.density, densityValues)) : 0;
+    const strength = bothHigh ? Math.max(0, Math.min(1, (rank - 0.5) * 2)) : 0;
+    const fill = mode === 'density'
+      ? densityColor(metric?.density ?? 0, maximum)
+      : bothHigh ? interpolateColor([195, 178, 210], [77, 42, 101], strength) : '#000000';
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('class', 'dong-shape');
+    path.setAttribute('d', geometryPath(feature.geometry, project));
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('fill', fill);
+    const title = document.createElementNS(ns, 'title');
+    if (mode === 'density') {
+      title.textContent = `${feature.properties.name} · ${label} ${countFormat.format(metric?.count ?? 0)}개 · 면적 ${decimalFormat.format(metric?.area ?? 0)}km² · 밀도 ${decimalFormat.format(metric?.density ?? 0)}개/100km²`;
+    } else if (row) {
+      title.textContent = `${feature.properties.name} · 04시 인구 ${countFormat.format(row.night)}명 · ${label} ${countFormat.format(row.count)}개 · 밀도 ${decimalFormat.format(row.density)}개/100km² · ${bothHigh ? `두 지표 모두 중앙값 초과, 상대 수준 ${Math.round(strength * 100)}%` : '두 지표 중 하나 이상 중앙값 이하'}`;
+    } else {
+      title.textContent = `${feature.properties.name} · 비교 자료 없음`;
+    }
+    path.append(title);
+    svg.append(path);
+  }
+
+  mapTarget.replaceChildren(svg);
+  document.querySelector('#accommodation-dong-count').textContent = `${features.length}개 행정동`;
+  setLegend(mode);
+  if (mode === 'density') {
+    document.querySelector('#accommodation-status').textContent = `최대 ${decimalFormat.format(maximum)}개/100km²`;
+    document.querySelector('#accommodation-map-note').textContent = '영업 중인 업소 수 / km²';
+    mapTarget.setAttribute('aria-label', `서울시 행정동별 ${label} 밀도 지도`);
+  } else {
+    document.querySelector('#accommodation-status').textContent = Number.isFinite(correlation) ? `Pearson r ${correlation.toFixed(3)}` : 'Pearson r 계산 불가';
+    document.querySelector('#accommodation-map-note').textContent = '두 지표가 모두 중앙값을 넘는 동만 표시';
+    mapTarget.setAttribute('aria-label', `서울시 행정동별 04시 생활인구와 ${label} 밀도 비교 지도`);
+  }
+}
+
+async function ensurePopulation() {
+  if (populationData) return populationData;
+  if (!populationRequest) {
+    populationRequest = fetch('/api/population').then(async (response) => {
+      if (!response.ok) throw new Error('04시 생활인구 자료를 불러오지 못했습니다.');
+      populationData = await response.json();
+      return populationData;
+    }).catch((error) => {
+      populationRequest = null;
+      throw error;
+    });
+  }
+  return populationRequest;
+}
+
+async function selectMode(mode) {
+  setModeButtons(mode);
+  if (mode === 'relationship') {
+    document.querySelector('#accommodation-status').textContent = '04시 자료 연결 중';
+    try {
+      await ensurePopulation();
+      if (currentMode === 'relationship') drawMap('relationship');
+    } catch (error) {
+      console.error(error);
+      setModeButtons('density');
+      drawMap('density');
+      document.querySelector('#accommodation-status').textContent = '04시 자료 연결 실패';
+      document.querySelector('#accommodation-map-note').textContent = '자료 연결을 확인해 주세요.';
+    }
+  } else {
+    drawMap(mode);
+  }
+}
+
+modeButtons.forEach((button) => button.addEventListener('click', () => selectMode(button.dataset.mapMode)));
+
+async function start() {
+  try {
+    const boundaryResponse = await fetch('data/boundaries.json');
+    if (!boundaryResponse.ok) throw new Error('행정동 경계 자료를 불러오지 못했습니다.');
+    const boundaryData = await boundaryResponse.json();
+    features = boundaryData.features;
+    document.querySelector('#accommodation-dong-count').textContent = `${features.length}개 행정동`;
+    document.querySelector('#accommodation-status').textContent = '업소 수 불러오는 중';
+    const dataResponse = await fetch(`/api/accommodations?type=${encodeURIComponent(type)}`);
+    if (!dataResponse.ok) throw new Error(`${label} 자료를 불러오지 못했습니다.`);
+    accommodationData = await dataResponse.json();
+    drawMap('density');
+    modeButtons.forEach((button) => { button.disabled = false; });
+  } catch (error) {
+    console.error(error);
+    document.querySelector('#accommodation-status').textContent = '자료 연결 실패';
+    document.querySelector('#accommodation-map-note').textContent = `${label} 자료를 불러오지 못했습니다.`;
+  }
+}
+
+modeButtons.forEach((button) => { button.disabled = true; });
+start();

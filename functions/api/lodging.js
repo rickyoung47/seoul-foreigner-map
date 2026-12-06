@@ -180,6 +180,30 @@ function pointInGeometry(longitude, latitude, geometry) {
   return false;
 }
 
+function ringAreaKm2(ring) {
+  const radiusKm = 6371.0088;
+  let sum = 0;
+  for (let index = 0; index < ring.length; index += 1) {
+    const current = ring[index];
+    const next = ring[(index + 1) % ring.length];
+    const longitudeDelta = (next[0] - current[0]) * Math.PI / 180;
+    const latitude1 = current[1] * Math.PI / 180;
+    const latitude2 = next[1] * Math.PI / 180;
+    sum += longitudeDelta * (2 + Math.sin(latitude1) + Math.sin(latitude2));
+  }
+  return Math.abs(sum) * radiusKm ** 2 / 2;
+}
+
+function polygonAreaKm2(polygon) {
+  if (!polygon.length) return 0;
+  return Math.max(0, ringAreaKm2(polygon[0]) - polygon.slice(1).reduce((sum, ring) => sum + ringAreaKm2(ring), 0));
+}
+
+function geometryAreaKm2(geometry) {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.reduce((sum, polygon) => sum + polygonAreaKm2(polygon), 0);
+}
+
 function parseCoordinate(value) {
   if (value == null || String(value).trim() === '') return null;
   const parsed = Number(String(value).replaceAll(',', '').trim());
@@ -189,6 +213,7 @@ function parseCoordinate(value) {
 async function loadOpenLodgingCounts(apiKey, env) {
   const [rows, dongShapes] = await Promise.all([readAllRows(apiKey), getDongShapes(env)]);
   const countsByDong = Object.fromEntries(dongShapes.map((dong) => [dong.code, 0]));
+  const areaKm2ByDong = Object.fromEntries(dongShapes.map((dong) => [dong.code, Math.round(geometryAreaKm2(dong.geometry) * 10000) / 10000]));
   const openRows = rows.filter((row) => String(row.TRDSTATEGBN ?? '').trim() === '01'
     && String(row.DTLSTATEGBN ?? '').trim() === '13'
     && !String(row.DCBYMD ?? '').trim()
@@ -207,7 +232,7 @@ async function loadOpenLodgingCounts(apiKey, env) {
     if (dong) countsByDong[dong.code] += 1;
   }
 
-  return { countsByDong, source: '서울시 관광숙박업 인허가 정보' };
+  return { countsByDong, areaKm2ByDong, source: '서울시 관광숙박업 인허가 정보' };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -217,7 +242,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/lodging?schema=2', request.url).toString(), { method: 'GET' });
+  const cacheKey = new Request(new URL('/api/lodging?schema=3', request.url).toString(), { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
