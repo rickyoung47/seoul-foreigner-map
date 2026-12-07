@@ -100,3 +100,6 @@ html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:no
 .stay-density-key--orange{background:#f2c18d}
 .stay-overlap-legend .relationship-legend__key{white-space:normal;line-height:1.4}
 @media(max-width:700px){body[data-accommodation=homestay] .map-meta--controls{min-height:70px;padding:8px 9px;gap:6px}body[data-accommodation=homestay] .map-meta--controls>span{max-width:none;flex:0 0 100%;text-align:center}body[data-accommodation=homestay] .map-meta-controls{width:100%;justify-content:center;gap:7px}body[data-accommodation=homestay] .map-mode-switch button{padding:5px 6px;font-size:7px}}
+.comparison-legend--ratio .legend-sleep,.comparison-legend--ratio .legend-tour{width:22px;height:9px;border-radius:5px}
+.comparison-legend--ratio .legend-sleep{background:linear-gradient(90deg,#dae7f5,#173e6b)}
+.comparison-legend--ratio .legend-tour{background:linear-gradient(90deg,#ffe7cf,#be4e13)}

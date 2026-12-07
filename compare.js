@@ -207,37 +207,55 @@ function getMaxFiniteDeviation(rows) {
   return Math.max(...rows.map((item) => Number.isFinite(item.ratio) ? Math.abs(item.ratio - 1) : 0), 0);
 }
 
-function colorForRatio(ratio, maxDeviation, hasInfiniteRatio) {
-  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#f5f8fc';
-  if (ratio === 1) return '#cad8e9';
-  const deviation = ratio === Infinity ? maxDeviation : Math.abs(Math.log(Math.max(ratio, 1e-9)));
-  const strength = maxDeviation > 0 ? Math.max(0, Math.min(1, deviation / maxDeviation)) : 0;
-  const target = ratio < 1 ? [42, 82, 135] : [20, 53, 99];
-  const neutral = [204, 218, 235];
-  return `rgb(${neutral.map((channel, index) => Math.round(channel + (target[index] - channel) * strength)).join(',')})`;
+function rankColor(rank, count, category) {
+  const strength = count <= 1 ? 1 : 1 - rank / (count - 1);
+  const palettes = {
+    sleep: { light: [218, 231, 245], dark: [23, 62, 107] },
+    tour: { light: [255, 231, 207], dark: [190, 78, 19] },
+  };
+  const { light, dark } = palettes[category];
+  return `rgb(${light.map((channel, index) => Math.round(channel + (dark[index] - channel) * strength)).join(',')})`;
+}
+
+function getCategoryRankings() {
+  const rows = comparisonFeatures.map((feature) => {
+    const code = String(feature.properties.code);
+    const metrics = getMetrics(code);
+    return metrics ? { code, name: feature.properties.name, ...metrics } : null;
+  }).filter(Boolean);
+  const sleeping = rows.filter((item) => Number.isFinite(item.ratio) && item.ratio < 1)
+    .sort((a, b) => a.ratio - b.ratio || a.name.localeCompare(b.name, 'ko'));
+  const touring = rows.filter((item) => item.ratio === Infinity || (Number.isFinite(item.ratio) && item.ratio > 1))
+    .sort((a, b) => (a.ratio === Infinity ? -1 : b.ratio === Infinity ? 1 : b.ratio - a.ratio) || a.name.localeCompare(b.name, 'ko'));
+  return { sleeping, touring };
 }
 
 function updateMapColors() {
-  const rows = comparisonFeatures.map((feature) => ({
-    code: String(feature.properties.code),
-    ratio: getMetrics(String(feature.properties.code))?.ratio ?? null,
-  }));
-  const hasInfiniteRatio = rows.some((item) => item.ratio === Infinity);
-  const maxDeviation = Math.max(...rows.map((item) => Number.isFinite(item.ratio) && item.ratio > 0 ? Math.abs(Math.log(item.ratio)) : 0), hasInfiniteRatio ? 1 : 0);
-  for (const row of rows) {
-    const path = comparisonShapes.get(row.code);
+  const { sleeping, touring } = getCategoryRankings();
+  const sleepingRanks = new Map(sleeping.map((item, index) => [item.code, index]));
+  const touringRanks = new Map(touring.map((item, index) => [item.code, index]));
+  for (const feature of comparisonFeatures) {
+    const code = String(feature.properties.code);
+    const ratio = getMetrics(code)?.ratio ?? null;
+    const path = comparisonShapes.get(code);
     if (!path) continue;
-    const metrics = getMetrics(row.code);
+    const metrics = getMetrics(code);
     const category = metrics ? categoryLabel(metrics.ratio) : '자료 없음';
-    path.setAttribute('fill', colorForRatio(row.ratio, maxDeviation, hasInfiniteRatio));
-    path.classList.toggle('is-selected', selectedCode === row.code);
-    path.setAttribute('aria-pressed', String(selectedCode === row.code));
-    path.setAttribute('aria-label', `${comparisonFeatures.find((feature) => String(feature.properties.code) === row.code)?.properties.name ?? row.code} · ${category} · 배율 ${formatRatio(row.ratio)}`);
+    const sleepRank = sleepingRanks.get(code);
+    const tourRank = touringRanks.get(code);
+    const fill = metrics?.ratio === 1
+      ? '#dbe3ed'
+      : sleepRank != null ? rankColor(sleepRank, sleeping.length, 'sleep')
+        : tourRank != null ? rankColor(tourRank, touring.length, 'tour')
+          : '#f5f8fc';
+    path.setAttribute('fill', fill);
+    path.classList.toggle('is-selected', selectedCode === code);
+    path.setAttribute('aria-pressed', String(selectedCode === code));
+    path.setAttribute('aria-label', `${feature.properties.name} · ${category} · 배율 ${formatRatio(ratio)}`);
     const title = path.querySelector('title');
-    const feature = comparisonFeatures.find((item) => String(item.properties.code) === row.code);
     title.textContent = metrics
-      ? `${feature?.properties.name ?? row.code} · 새벽 평균 ${formatAverage(metrics.dawnAverage)} · 낮 평균 ${formatAverage(metrics.daytimeAverage)} · 배율 ${formatRatio(metrics.ratio)}`
-      : `${feature?.properties.name ?? row.code} · 생활인구 자료 없음`;
+      ? `${feature.properties.name} · ${category} · ${sleepRank != null ? `숙박 순위 ${sleepRank + 1}/${sleeping.length}` : tourRank != null ? `관광 순위 ${tourRank + 1}/${touring.length}` : '순위 없음'} · 새벽 평균 ${formatAverage(metrics.dawnAverage)} · 낮 평균 ${formatAverage(metrics.daytimeAverage)} · 배율 ${formatRatio(metrics.ratio)}`
+      : `${feature.properties.name} · 생활인구 자료 없음`;
   }
 }
 
@@ -313,15 +331,7 @@ function renderRankingRows(containerId, ranking, category) {
 }
 
 function renderRankings() {
-  const rows = comparisonFeatures.map((feature) => {
-    const code = String(feature.properties.code);
-    const metrics = getMetrics(code);
-    return metrics ? { code, name: feature.properties.name, ...metrics } : null;
-  }).filter(Boolean);
-  const sleeping = rows.filter((item) => Number.isFinite(item.ratio) && item.ratio < 1)
-    .sort((a, b) => a.ratio - b.ratio || a.name.localeCompare(b.name, 'ko'));
-  const touring = rows.filter((item) => item.ratio === Infinity || (Number.isFinite(item.ratio) && item.ratio > 1))
-    .sort((a, b) => (a.ratio === Infinity ? -1 : b.ratio === Infinity ? 1 : b.ratio - a.ratio) || a.name.localeCompare(b.name, 'ko'));
+  const { sleeping, touring } = getCategoryRankings();
 
   document.querySelector('#sleeping-count').textContent = `${countFormat.format(sleeping.length)}개 행정동`;
   document.querySelector('#touring-count').textContent = `${countFormat.format(touring.length)}개 행정동`;
