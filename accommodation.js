@@ -105,14 +105,14 @@ function setLegend(mode) {
 }
 
 function drawMap(mode = currentMode) {
-  if (!features || !accommodationData) return;
+  if (!features) return;
   const project = projector(features);
   const densities = new Map();
   let maximum = 0;
   for (const feature of features) {
     const code = String(feature.properties.code);
-    const count = Number(accommodationData.countsByDong?.[code] ?? 0);
-    const area = Number(accommodationData.areaKm2ByDong?.[code] ?? 0);
+    const count = Number(accommodationData?.countsByDong?.[code] ?? 0);
+    const area = Number(accommodationData?.areaKm2ByDong?.[code] ?? 1);
     const density = area > 0 ? count / area * 100 : 0;
     densities.set(code, { count, area, density });
     maximum = Math.max(maximum, density);
@@ -227,6 +227,7 @@ async function start() {
     const boundaryData = await boundaryResponse.json();
     features = boundaryData.features;
     document.querySelector('#accommodation-dong-count').textContent = `${features.length}개 행정동`;
+    drawMap('density');
     document.querySelector('#accommodation-status').textContent = '업소 수 불러오는 중';
     const groups = type === 'homestay' ? [1, 2, 3] : [null];
     const dataResponses = await Promise.all(groups.map((group) => fetch(

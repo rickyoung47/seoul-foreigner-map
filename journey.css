@@ -71,3 +71,27 @@ input[type=range]::-moz-range-thumb{border-color:#fff;background:#183b68;box-sha
 .map-card .map-wrap svg.is-dragging,.map-card .map-wrap svg.is-dragging .dong-shape{cursor:grabbing}
 .map-card .map-wrap svg .dong-shape{cursor:inherit}
 @media(max-width:700px){.hero{padding-top:20px}.map-card{width:100%;height:min(54vh,430px);min-height:300px}}
+
+/* Compact page rail, smaller prompts and larger map panels. */
+.page{padding-left:max(6.1vw,132px)}
+.hero{padding-top:14px}
+.question-block{margin-bottom:12px}
+.question-block h1{font-size:clamp(22px,2.8vw,36px);line-height:1.24}
+.map-card{width:min(100%,1100px);height:min(66vh,620px);min-height:400px}
+.map-card .map-wrap>div{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+html body .map-card .map-wrap #map svg,
+html body .map-card .map-wrap #comparison-map svg,
+html body .map-card .map-wrap #cluster-map svg,
+html body .map-card .map-wrap #lodging-map svg,
+html body .map-card .map-wrap #accommodation-map svg,
+html body .map-card .map-wrap #correlation-map svg,
+html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:none;max-height:none}
+.all-pages-nav{position:fixed;z-index:20;left:8px;top:50%;transform:translateY(-50%);width:112px;padding:5px;display:grid;gap:2px;border:1px solid #dbe3ed;border-radius:10px;background:#fff;box-shadow:0 8px 26px #14294b12}
+.all-pages-nav a{min-height:32px;padding:6px 7px;display:grid;grid-template-columns:22px 1fr;align-items:center;gap:4px;border-left:3px solid transparent;border-radius:5px;color:#52647b;text-decoration:none;transition:background .15s,color .15s}
+.all-pages-nav a:hover{background:#edf3fa;color:#183b68}
+.all-pages-nav a[aria-current=page]{border-left-color:#183b68;background:#eaf1f8;color:#14294b}
+.all-pages-nav span{font:500 8px 'DM Mono',monospace;color:#183b68}
+.all-pages-nav strong{font-size:10px;font-weight:600;line-height:1.25}
+.page-arrows--previous{left:130px}
+@media(max-width:1000px){.page{padding-left:78px}.all-pages-nav{left:8px;width:44px;padding:4px}.all-pages-nav a{min-height:31px;padding:5px 2px;display:flex;justify-content:center;border-left:0;border-radius:5px}.all-pages-nav strong{display:none}.all-pages-nav span{font-size:8px}.page-arrows--previous{left:60px}}
+@media(max-width:700px){.page{padding:0 12px 0 58px}.question-block h1{font-size:clamp(21px,6vw,28px)}.map-card{width:100%;height:min(64vh,520px);min-height:300px}.page-arrows--previous{left:48px}}
