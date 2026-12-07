@@ -34,7 +34,7 @@ function geometryPath(geometry, project) {
 }
 
 function densityColor(value, maximum) {
-  const stops = [[3,7,18],[8,24,47],[24,63,105]];
+  const stops = [[249,251,254],[183,204,228],[34,75,126]];
   const strength = maximum > 0 ? Math.sqrt(Math.max(0, Math.min(1, value / maximum))) : 0;
   const scaled = strength * (stops.length - 1);
   const index = Math.min(stops.length - 2, Math.floor(scaled));

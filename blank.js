@@ -44,7 +44,7 @@ async function start() {
     path.setAttribute('d', pathFor(feature.geometry, toSvg));
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#030712');
+    path.setAttribute('fill', '#f5f8fc');
     path.setAttribute('aria-label', feature.properties.name);
     svg.append(path);
   }

@@ -59,9 +59,9 @@ function buildMap() {
 }
 
 function colorFor(value, min, max) {
-  if (!Number.isFinite(value)) return '#030712';
+  if (!Number.isFinite(value)) return '#f5f8fc';
   const ratio = max === min ? 0.5 : Math.max(0, Math.min(1, (value - min) / (max - min)));
-  const stops = [[3, 7, 18], [7, 20, 39], [18, 49, 84], [45, 87, 137]];
+  const stops = [[249, 251, 254], [218, 230, 244], [111, 147, 191], [24, 59, 103]];
   const scaled = ratio * (stops.length - 1);
   const index = Math.min(stops.length - 2, Math.floor(scaled));
   const blend = scaled - index;

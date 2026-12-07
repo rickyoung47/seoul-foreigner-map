@@ -42,7 +42,7 @@ function geometryPath(geometry, project) {
 }
 
 function densityColor(value, maximum) {
-  const stops = [[3, 7, 18], [8, 24, 47], [24, 63, 105]];
+  const stops = [[249, 251, 254], [183, 204, 228], [34, 75, 126]];
   const strength = maximum > 0 ? Math.sqrt(Math.max(0, Math.min(1, value / maximum))) : 0;
   const scaled = strength * (stops.length - 1);
   const index = Math.min(stops.length - 2, Math.floor(scaled));
@@ -152,7 +152,7 @@ function drawMap(mode = currentMode) {
     const strength = bothHigh ? Math.max(0, Math.min(1, (rank - 0.5) * 2)) : 0;
     const fill = mode === 'density'
       ? densityColor(metric?.density ?? 0, maximum)
-      : bothHigh ? interpolateColor([16, 45, 80], [49, 93, 146], strength) : '#030712';
+      : bothHigh ? interpolateColor([29, 75, 128], [20, 52, 91], strength) : '#f5f8fc';
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));

@@ -71,7 +71,7 @@ function interpolateColor(start, end, strength) {
 }
 
 function doubleHighColor(strength) {
-  return interpolateColor([16, 45, 80], [49, 93, 146], strength);
+  return interpolateColor([29, 75, 128], [20, 52, 91], strength);
 }
 
 function draw(features, population, lodging) {
@@ -112,7 +112,7 @@ function draw(features, population, lodging) {
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', bothHigh ? doubleHighColor(strength) : '#000000');
+    path.setAttribute('fill', bothHigh ? doubleHighColor(strength) : '#f5f8fc');
     const title = document.createElementNS(ns, 'title');
     title.textContent = row
       ? `${feature.properties.name} · 04시 인구 ${countFormat.format(row.night)}명 · 관광숙박업 ${countFormat.format(row.count)}개 · 밀도 ${decimalFormat.format(row.density)}개/100km² · ${bothHigh ? `두 지표 모두 중앙값 초과, 두 값의 상대 순위 ${Math.round(strength * 100)}%` : '두 지표 중 하나 이상 중앙값 이하'}`
@@ -145,7 +145,7 @@ async function start() {
       path.setAttribute('class', 'dong-shape');
       path.setAttribute('d', geometryPath(feature.geometry, project));
       path.setAttribute('fill-rule', 'evenodd');
-      path.setAttribute('fill', '#000000');
+      path.setAttribute('fill', '#f5f8fc');
       svg.append(path);
     }
     mapTarget.replaceChildren(svg);

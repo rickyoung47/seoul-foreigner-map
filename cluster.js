@@ -252,8 +252,8 @@ function applyClusterColors() {
     const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
     const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
     const fill = hasLodging && hasTourism
-      ? '#315d92'
-      : hasLodging ? '#183d68' : hasTourism ? '#0c2543' : '#030712';
+      ? '#102949'
+      : hasLodging ? '#183d68' : hasTourism ? '#426b9b' : '#f5f8fc';
     path.setAttribute('fill', fill);
     path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
     const code = String(features[index].properties.code);
@@ -375,7 +375,7 @@ function buildMap(id, inputFeatures, ariaLabel) {
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#25232b');
+    path.setAttribute('fill', '#f5f8fc');
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', feature.properties.name);

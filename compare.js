@@ -176,7 +176,7 @@ function buildMap(features) {
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('d', geometryPath(feature.geometry, project));
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#25232b');
+    path.setAttribute('fill', '#f5f8fc');
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', feature.properties.name);
@@ -208,12 +208,12 @@ function getMaxFiniteDeviation(rows) {
 }
 
 function colorForRatio(ratio, maxDeviation, hasInfiniteRatio) {
-  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#030712';
-  if (ratio === 1) return '#0b192b';
+  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#f5f8fc';
+  if (ratio === 1) return '#cad8e9';
   const deviation = ratio === Infinity ? maxDeviation : Math.abs(Math.log(Math.max(ratio, 1e-9)));
   const strength = maxDeviation > 0 ? Math.max(0, Math.min(1, deviation / maxDeviation)) : 0;
-  const target = ratio < 1 ? [18, 49, 84] : [45, 87, 137];
-  const neutral = [11, 25, 43];
+  const target = ratio < 1 ? [42, 82, 135] : [20, 53, 99];
+  const neutral = [204, 218, 235];
   return `rgb(${neutral.map((channel, index) => Math.round(channel + (target[index] - channel) * strength)).join(',')})`;
 }
 

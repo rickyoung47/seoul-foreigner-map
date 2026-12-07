@@ -12,31 +12,104 @@ function attachMapInteractions(mapWrap) {
     if (!(svg instanceof SVGSVGElement) || svg.dataset.interactionsReady) return;
     svg.dataset.interactionsReady = 'true';
     svg.dataset.initialViewBox = svg.getAttribute('viewBox') || '0 0 900 610';
+    let activeDrag = null;
+    let suppressClickUntil = 0;
+
+    const currentBox = () => {
+      const { x, y, width, height } = svg.viewBox.baseVal;
+      return { x, y, width, height };
+    };
+    const baseBox = () => {
+      const [x, y, width, height] = svg.dataset.initialViewBox.split(/[ ,]+/).map(Number);
+      return { x, y, width, height };
+    };
+    const setViewBox = ({ x, y, width, height }) => svg.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
+
     svg.addEventListener('wheel', (event) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       popup.hidden = true;
 
-      const current = svg.viewBox.baseVal;
-      const base = svg.dataset.initialViewBox.split(/[ ,]+/).map(Number);
+      const current = currentBox();
+      const base = baseBox();
       const factor = Math.exp(Math.max(-0.35, Math.min(0.35, event.deltaY * 0.0012)));
-      const nextWidth = Math.min(base[2], Math.max(base[2] / 6, current.width * factor));
-      const nextHeight = nextWidth * current.height / current.width;
+      const width = Math.min(base.width, Math.max(base.width / 6, current.width * factor));
+      const height = width * current.height / current.width;
       const point = svg.createSVGPoint();
       point.x = event.clientX;
       point.y = event.clientY;
       const anchor = point.matrixTransform(svg.getScreenCTM().inverse());
-      let x = anchor.x - (anchor.x - current.x) * (nextWidth / current.width);
-      let y = anchor.y - (anchor.y - current.y) * (nextHeight / current.height);
-      x = Math.max(base[0], Math.min(base[0] + base[2] - nextWidth, x));
-      y = Math.max(base[1], Math.min(base[1] + base[3] - nextHeight, y));
-      svg.setAttribute('viewBox', `${x} ${y} ${nextWidth} ${nextHeight}`);
+      let x = anchor.x - (anchor.x - current.x) * (width / current.width);
+      let y = anchor.y - (anchor.y - current.y) * (height / current.height);
+      x = Math.max(base.x, Math.min(base.x + base.width - width, x));
+      y = Math.max(base.y, Math.min(base.y + base.height - height, y));
+      setViewBox({ x, y, width, height });
     }, { capture: true, passive: false });
+
+    svg.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const box = currentBox();
+      activeDrag = {
+        pointerId: event.pointerId,
+        target: event.target.closest?.('.dong-shape') ?? null,
+        startX: event.clientX,
+        startY: event.clientY,
+        box,
+        moved: false,
+      };
+      svg.classList.add('is-dragging');
+      svg.setPointerCapture(event.pointerId);
+    }, true);
+
+    svg.addEventListener('pointermove', (event) => {
+      if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+      const dx = event.clientX - activeDrag.startX;
+      const dy = event.clientY - activeDrag.startY;
+      if (Math.hypot(dx, dy) > 4) activeDrag.moved = true;
+      if (!activeDrag.moved) return;
+
+      const rect = svg.getBoundingClientRect();
+      const base = baseBox();
+      const { box } = activeDrag;
+      const marginX = box.width >= base.width ? 40 : 0;
+      const marginY = box.height >= base.height ? 40 : 0;
+      const x = Math.max(base.x - marginX, Math.min(base.x + base.width - box.width + marginX, box.x - dx * box.width / rect.width));
+      const y = Math.max(base.y - marginY, Math.min(base.y + base.height - box.height + marginY, box.y - dy * box.height / rect.height));
+      setViewBox({ ...box, x, y });
+      popup.hidden = true;
+    }, true);
+
+    const finishDrag = (event) => {
+      if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+      const drag = activeDrag;
+      activeDrag = null;
+      svg.classList.remove('is-dragging');
+      if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+      if (event.type === 'pointercancel') {
+        if (drag.moved) suppressClickUntil = Date.now() + 400;
+        return;
+      }
+      if (drag.moved) {
+        suppressClickUntil = Date.now() + 400;
+        return;
+      }
+      if (drag.target?.isConnected) {
+        drag.target.click();
+      }
+    };
+    svg.addEventListener('pointerup', finishDrag, true);
+    svg.addEventListener('pointercancel', finishDrag, true);
+    svg.addEventListener('click', (event) => {
+      if (Date.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
 
     svg.addEventListener('dblclick', (event) => {
       event.preventDefault();
-      svg.setAttribute('viewBox', svg.dataset.initialViewBox);
+      setViewBox(baseBox());
       popup.hidden = true;
     });
   };
@@ -50,19 +123,8 @@ function attachMapInteractions(mapWrap) {
     if (!shape) return;
     const title = shape.querySelector('title')?.textContent ?? shape.getAttribute('aria-label');
     if (!title) return;
-    const name = title.split(' · ')[0];
-    popup.textContent = name;
+    popup.textContent = title.split(' · ')[0];
     popup.hidden = false;
-
-    const mapRect = mapWrap.getBoundingClientRect();
-    const shapeRect = shape.getBoundingClientRect();
-    const popupWidth = popup.offsetWidth;
-    const popupHeight = popup.offsetHeight;
-    const left = Math.max(popupWidth / 2 + 8, Math.min(mapRect.width - popupWidth / 2 - 8, shapeRect.left - mapRect.left + shapeRect.width / 2));
-    const above = shapeRect.top - mapRect.top - 8;
-    const top = above >= popupHeight ? above : shapeRect.bottom - mapRect.top + popupHeight + 8;
-    popup.style.left = `${left}px`;
-    popup.style.top = `${Math.min(mapRect.height - 8, Math.max(popupHeight + 8, top))}px`;
   });
 }
 
