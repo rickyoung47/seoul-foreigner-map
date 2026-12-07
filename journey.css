@@ -95,3 +95,8 @@ html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:no
 .page-arrows--previous{left:130px}
 @media(max-width:1000px){.page{padding-left:78px}.all-pages-nav{left:8px;width:44px;padding:4px}.all-pages-nav a{min-height:31px;padding:5px 2px;display:flex;justify-content:center;border-left:0;border-radius:5px}.all-pages-nav strong{display:none}.all-pages-nav span{font-size:8px}.page-arrows--previous{left:60px}}
 @media(max-width:700px){.page{padding:0 12px 0 58px}.question-block h1{font-size:clamp(21px,6vw,28px)}.map-card{width:100%;height:min(64vh,520px);min-height:300px}.page-arrows--previous{left:48px}}
+.stay-density-key--navy,.stay-density-key--orange{display:inline-block;width:11px;height:11px;flex:0 0 11px;border:1px solid #64748b;border-radius:2px}
+.stay-density-key--navy{background:#183b68}
+.stay-density-key--orange{background:#f2c18d}
+.stay-overlap-legend .relationship-legend__key{white-space:normal;line-height:1.4}
+@media(max-width:700px){body[data-accommodation=homestay] .map-meta--controls{min-height:70px;padding:8px 9px;gap:6px}body[data-accommodation=homestay] .map-meta--controls>span{max-width:none;flex:0 0 100%;text-align:center}body[data-accommodation=homestay] .map-meta-controls{width:100%;justify-content:center;gap:7px}body[data-accommodation=homestay] .map-mode-switch button{padding:5px 6px;font-size:7px}}
