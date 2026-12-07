@@ -62,7 +62,7 @@ function makeProjector(features) {
   const ys = positions.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const viewWidth = 900, viewHeight = 610, paddingX = 30, paddingY = 24;
+  const viewWidth = 900, viewHeight = 610, paddingX = 54, paddingY = 58;
   const scale = Math.min((viewWidth - paddingX * 2) / (maxX - minX), (viewHeight - paddingY * 2) / (maxY - minY));
   const offsetX = (viewWidth - (maxX - minX) * scale) / 2;
   const offsetY = (viewHeight - (maxY - minY) * scale) / 2;
@@ -208,12 +208,12 @@ function getMaxFiniteDeviation(rows) {
 }
 
 function colorForRatio(ratio, maxDeviation, hasInfiniteRatio) {
-  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#25232b';
-  if (ratio === 1) return '#4d4955';
+  if (!Number.isFinite(ratio) && ratio !== Infinity) return '#030712';
+  if (ratio === 1) return '#0b192b';
   const deviation = ratio === Infinity ? maxDeviation : Math.abs(Math.log(Math.max(ratio, 1e-9)));
   const strength = maxDeviation > 0 ? Math.max(0, Math.min(1, deviation / maxDeviation)) : 0;
-  const target = ratio < 1 ? [173, 122, 203] : [75, 157, 242];
-  const neutral = [77, 73, 85];
+  const target = ratio < 1 ? [18, 49, 84] : [45, 87, 137];
+  const neutral = [11, 25, 43];
   return `rgb(${neutral.map((channel, index) => Math.round(channel + (target[index] - channel) * strength)).join(',')})`;
 }
 

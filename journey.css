@@ -45,3 +45,27 @@ input[type=range]::-moz-range-thumb{border-color:#fff;background:#183b68;box-sha
 .map-meta-controls>span,.density-legend small,.comparison-legend small,.relationship-legend__ramp,.relationship-legend__ramp>small,.bivariate-y,.bivariate-labels,.legend-x{color:#64748b}
 .footnote{line-height:1.7}
 @media(max-width:700px){.map-card{border-radius:12px}}
+
+/* Keep the full Seoul outline inside the marked map panel at every screen size. */
+.hero{padding-top:20px}
+.question-block{margin-bottom:14px}
+.map-card{width:min(100%,800px);height:min(56vh,460px);min-height:320px}
+.map-card .map-wrap{padding:4px 8px;position:relative}
+.map-card .map-wrap>div{min-width:0;min-height:0}
+.map-card .map-wrap svg,.map-card #lodging-map svg{display:block;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden}
+.map-interaction-popup{position:absolute;z-index:4;max-width:min(240px,70%);padding:9px 13px;border:1px solid #375477;border-radius:2px;background:#050a12;color:#fff;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 18px #03071255;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap}
+.map-interaction-popup[hidden]{display:none}
+.map-card .dong-shape,.dong-shape,.comparison-map-wrap .dong-shape,.cluster-map-wrap .dong-shape,.map-card #lodging-map .dong-shape{stroke:#020711;stroke-width:.72}
+.map-card .dong-shape:hover,.dong-shape:hover,.comparison-map-wrap .dong-shape:hover{stroke:#5b7da5;stroke-width:1.35;filter:brightness(1.25)}
+.map-card svg path.dong-shape.is-selected{stroke:#8eb9ed;stroke-width:1.7}
+.map-card .legend i,.density-legend>i,.comparison-legend--ratio .ratio-ramp,.relationship-legend__ramp>i{background:linear-gradient(90deg,#050a12,#0b1e38,#183d68,#315a89)}
+.comparison-legend .legend-sleep{background:#102d50}
+.comparison-legend .legend-equal{background:#0b192b}
+.comparison-legend .legend-tour{background:#1b4778}
+.comparison-legend .legend-both{background:#315a89}
+.density-legend .legend-sleep,.density-legend .legend-tour{background:#183d68}
+.relationship-legend__black{background:#050a12}
+.relationship-legend__color{background:linear-gradient(135deg,#183d68,#050a12)}
+.biv-low-low{background:#050a12}.biv-lodging-high{background:#16385f}.biv-night-high{background:#214b79}.biv-both-high{background:#315a89}
+.map-card .map-wrap svg{cursor:zoom-in}
+@media(max-width:700px){.hero{padding-top:20px}.map-card{width:100%;height:min(54vh,430px);min-height:300px}}

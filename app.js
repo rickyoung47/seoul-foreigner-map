@@ -23,8 +23,8 @@ function buildMap() {
   const bounds = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   const width = 900;
   const height = 610;
-  const padX = 30;
-  const padY = 20;
+  const padX = 54;
+  const padY = 58;
   const scale = Math.min((width - 2 * padX) / (bounds.maxX - bounds.minX), (height - 2 * padY) / (bounds.maxY - bounds.minY));
   const mapWidth = (bounds.maxX - bounds.minX) * scale;
   const mapHeight = (bounds.maxY - bounds.minY) * scale;
@@ -59,9 +59,9 @@ function buildMap() {
 }
 
 function colorFor(value, min, max) {
-  if (!Number.isFinite(value)) return '#25232b';
+  if (!Number.isFinite(value)) return '#030712';
   const ratio = max === min ? 0.5 : Math.max(0, Math.min(1, (value - min) / (max - min)));
-  const stops = [[37, 35, 43], [83, 67, 106], [159, 122, 203], [233, 213, 255]];
+  const stops = [[3, 7, 18], [7, 20, 39], [18, 49, 84], [45, 87, 137]];
   const scaled = ratio * (stops.length - 1);
   const index = Math.min(stops.length - 2, Math.floor(scaled));
   const blend = scaled - index;

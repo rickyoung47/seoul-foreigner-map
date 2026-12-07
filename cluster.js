@@ -52,7 +52,7 @@ function makeProjector(inputFeatures) {
   const ys = positions.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const viewWidth = 900, viewHeight = 610, paddingX = 30, paddingY = 24;
+  const viewWidth = 900, viewHeight = 610, paddingX = 54, paddingY = 58;
   const scale = Math.min((viewWidth - paddingX * 2) / (maxX - minX), (viewHeight - paddingY * 2) / (maxY - minY));
   const offsetX = (viewWidth - (maxX - minX) * scale) / 2;
   const offsetY = (viewHeight - (maxY - minY) * scale) / 2;
@@ -252,8 +252,8 @@ function applyClusterColors() {
     const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
     const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
     const fill = hasLodging && hasTourism
-      ? '#e9d5ff'
-      : hasLodging ? '#53436a' : hasTourism ? '#9f7acb' : '#25232b';
+      ? '#315d92'
+      : hasLodging ? '#183d68' : hasTourism ? '#0c2543' : '#030712';
     path.setAttribute('fill', fill);
     path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
     const code = String(features[index].properties.code);

@@ -16,7 +16,7 @@ function project(features) {
   const ys = points.map(([, latitude]) => latitude);
   const minX = Math.min(...xs), maxX = Math.max(...xs);
   const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const width = 900, height = 610, paddingX = 30, paddingY = 24;
+  const width = 900, height = 610, paddingX = 54, paddingY = 58;
   const scale = Math.min((width - paddingX * 2) / (maxX - minX), (height - paddingY * 2) / (maxY - minY));
   const offsetX = (width - (maxX - minX) * scale) / 2;
   const offsetY = (height - (maxY - minY) * scale) / 2;
@@ -44,7 +44,7 @@ async function start() {
     path.setAttribute('d', pathFor(feature.geometry, toSvg));
     path.setAttribute('class', 'dong-shape');
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', '#25232b');
+    path.setAttribute('fill', '#030712');
     path.setAttribute('aria-label', feature.properties.name);
     svg.append(path);
   }
