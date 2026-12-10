@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="서울시 행정동별 시간대에 따른 단기외국인 생활인구 지도" />
+    <meta name="description" content="서울시 250m 격자별 최근 30일 시간대 평균 단기외국인 생활인구 지도" />
     <title>서울을 찾는 외국인 관광객은 어디에 머무를까?</title>
-    <link rel="stylesheet" href="styles.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=2" />
     <link rel="stylesheet" href="journey.css?v=20261207-5-3" />
   </head>
   <body>
@@ -16,14 +16,14 @@
         <div class="data-status"><i></i><span>단기외국인 생활인구</span><b id="data-date">자료 불러오는 중</b></div>
       </header>
       <nav class="all-pages-nav" aria-label="전체 페이지">
-      <a href="index.html" aria-label="생활인구" aria-current="page"><span>01</span><strong>생활인구</strong></a>
-      <a href="compare.html" aria-label="숙박·관광 비교" ><span>02</span><strong>숙박·관광 비교</strong></a>
-      <a href="cluster.html" aria-label="중심지 분석" ><span>03</span><strong>중심지 분석</strong></a>
-      <a href="lodging.html" aria-label="관광숙박업" ><span>04</span><strong>관광숙박업</strong></a>
-      <a href="correlation.html" aria-label="야간인구 상관" ><span>05</span><strong>야간인구 상관</strong></a>
-      <a href="homestay.html" aria-label="도시민박업" ><span>06</span><strong>도시민박업</strong></a>
-      <a href="hanok.html" aria-label="한옥체험업" ><span>07</span><strong>한옥체험업</strong></a>
-      <a href="next.html" aria-label="빈 지도" ><span>08</span><strong>빈 지도</strong></a>
+        <a href="index.html" aria-label="생활인구" aria-current="page"><span>01</span><strong>생활인구</strong></a>
+        <a href="compare.html" aria-label="숙박·관광 비교"><span>02</span><strong>숙박·관광 비교</strong></a>
+        <a href="cluster.html" aria-label="중심지 분석"><span>03</span><strong>중심지 분석</strong></a>
+        <a href="lodging.html" aria-label="관광숙박업"><span>04</span><strong>관광숙박업</strong></a>
+        <a href="correlation.html" aria-label="야간인구 상관"><span>05</span><strong>야간인구 상관</strong></a>
+        <a href="homestay.html" aria-label="도시민박업"><span>06</span><strong>도시민박업</strong></a>
+        <a href="hanok.html" aria-label="한옥체험업"><span>07</span><strong>한옥체험업</strong></a>
+        <a href="next.html" aria-label="빈 지도"><span>08</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" id="top" aria-labelledby="question">
         <div class="question-block">
@@ -31,10 +31,10 @@
           <h1 id="question">서울을 찾는 외국인 관광객은<br /><em>어디에 머무를까?</em></h1>
           <p class="summary">시간대별 단기외국인 생활인구로 서울의 머무름을 살펴봅니다.</p>
         </div>
-        <section class="map-card" aria-label="서울시 행정동별 단기외국인 생활인구 지도">
-          <div class="map-meta"><span>SEOUL / ADMINISTRATIVE DONGS</span><span id="dong-count">행정동 경계</span></div>
-          <div class="map-wrap"><div id="map" role="img" aria-label="서울시 행정동별 단기외국인 생활인구"></div></div>
-          <div class="map-bottom"><div class="legend"><span>적음</span><i></i><span>많음</span></div><span id="map-message">색이 밝을수록 생활인구가 많습니다.</span></div>
+        <section class="map-card" aria-label="서울시 250m 격자별 단기외국인 생활인구 지도">
+          <div class="map-meta"><span>SEOUL / 250M GRID CELLS</span><span id="cell-count">격자 자료</span></div>
+          <div class="map-wrap"><div id="map" role="img" aria-label="서울시 250m 격자별 단기외국인 생활인구"></div></div>
+          <div class="map-bottom"><div class="legend"><span>적음</span><i></i><span>많음</span></div><span id="map-message">진한 파랑일수록 생활인구가 많습니다.</span></div>
         </section>
         <section class="time-panel" aria-label="시간대 조절">
           <button id="play-toggle" class="play-toggle" type="button" aria-label="시간대 재생" title="재생">▶</button>
@@ -45,12 +45,12 @@
             <div class="slider-ticks" aria-hidden="true"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>23시</span></div>
           </div>
         </section>
-        <footer class="footnote">자료: 서울특별시·KT, [단기외국인] 행정동별 서울 생활인구(250m) · 서울시 행정동 경계</footer>
+        <footer class="footnote">출처: 서울특별시·KT, 서울시 통신데이터 · 단기외국인 생활인구(250m 격자)</footer>
       </section>
     </main>
     <nav class="page-arrows" aria-label="페이지 이동"><a href="compare.html" aria-label="다음 페이지: 숙박하는 동네와 관광하는 동네" title="다음 페이지">→</a></nav>
-    <script src="app.js?v=3"></script>
-    <script src="map-interactions.js?v=2"></script>
+    <script src="app.js?v=4"></script>
+    <script src="map-interactions.js?v=3"></script>
     <script src="navigation.js?v=2"></script>
   </body>
 </html>

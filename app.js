@@ -2,60 +2,61 @@ const map = document.querySelector('#map');
 const slider = document.querySelector('#hour-slider');
 const playButton = document.querySelector('#play-toggle');
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+const CELL_SIZE = 25;
 let populationData = null;
-let features = [];
+let cells = [];
 let timer = null;
 
-function coordinate(point) {
-  const [longitude, latitude] = point;
-  return [longitude * Math.cos(37.55 * Math.PI / 180), latitude];
-}
-
-function ringsFor(feature) {
-  return feature.geometry.type === 'Polygon' ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+function gridPosition(cellId) {
+  const match = String(cellId).trim().match(/^.{2}(\d{4})(\d{4})$/u);
+  return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
 function buildMap() {
-  const points = features.flatMap((feature) => ringsFor(feature).flat());
-  const projected = points.map(coordinate);
-  const xs = projected.map((point) => point[0]);
-  const ys = projected.map((point) => point[1]);
-  const bounds = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  cells = Object.entries(populationData.cells ?? {})
+    .map(([id, values]) => ({ id, values, position: gridPosition(id) }))
+    .filter((cell) => cell.position && Array.isArray(cell.values) && cell.values.length === 24)
+    .map((cell) => ({ ...cell, x: cell.position[0], y: cell.position[1] }));
+
+  if (!cells.length) throw new Error('250m 격자 자료가 비어 있습니다.');
+
+  const minX = Math.min(...cells.map((cell) => cell.x));
+  const maxX = Math.max(...cells.map((cell) => cell.x + CELL_SIZE));
+  const minY = Math.min(...cells.map((cell) => cell.y));
+  const maxY = Math.max(...cells.map((cell) => cell.y + CELL_SIZE));
   const width = 900;
   const height = 610;
   const padX = 54;
   const padY = 58;
-  const scale = Math.min((width - 2 * padX) / (bounds.maxX - bounds.minX), (height - 2 * padY) / (bounds.maxY - bounds.minY));
-  const mapWidth = (bounds.maxX - bounds.minX) * scale;
-  const mapHeight = (bounds.maxY - bounds.minY) * scale;
+  const scale = Math.min((width - 2 * padX) / (maxX - minX), (height - 2 * padY) / (maxY - minY));
+  const mapWidth = (maxX - minX) * scale;
+  const mapHeight = (maxY - minY) * scale;
   const left = (width - mapWidth) / 2;
   const top = (height - mapHeight) / 2;
-  const toSvg = ([x, y]) => [left + (x - bounds.minX) * scale, top + (bounds.maxY - y) * scale];
-  const pathData = (feature) => ringsFor(feature).map((ring) => {
-    const commands = ring.map((point, index) => {
-      const [x, y] = toSvg(coordinate(point));
-      return `${index ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
-    });
-    return `${commands.join('')}Z`;
-  }).join('');
+  const toSvgX = (x) => left + (x - minX) * scale;
+  const toSvgY = (y) => top + (maxY - y) * scale;
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  svg.setAttribute('aria-label', '서울시 전체 행정동별 단기외국인 생활인구 지도');
-  for (const feature of features) {
-    const shape = document.createElementNS(svg.namespaceURI, 'path');
-    shape.setAttribute('d', pathData(feature));
-    shape.setAttribute('class', 'dong-shape');
-    shape.setAttribute('fill-rule', 'evenodd');
-    shape.dataset.code = String(feature.properties.code);
+  svg.setAttribute('aria-label', '서울시 전체 250m 격자별 단기외국인 생활인구 지도');
+
+  for (const cell of cells) {
+    const shape = document.createElementNS(svg.namespaceURI, 'rect');
+    shape.setAttribute('x', toSvgX(cell.x).toFixed(2));
+    shape.setAttribute('y', toSvgY(cell.y + CELL_SIZE).toFixed(2));
+    shape.setAttribute('width', (CELL_SIZE * scale).toFixed(2));
+    shape.setAttribute('height', (CELL_SIZE * scale).toFixed(2));
+    shape.setAttribute('class', 'grid-cell');
+    shape.dataset.cell = cell.id;
     const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = feature.properties.name;
+    title.textContent = cell.id;
     shape.append(title);
     svg.append(shape);
   }
+
   map.replaceChildren(svg);
-  document.querySelector('#dong-count').textContent = `${features.length}개 행정동`;
+  document.querySelector('#cell-count').textContent = `${numberFormat.format(cells.length)}개 격자`;
 }
 
 function colorFor(value, min, max) {
@@ -69,17 +70,23 @@ function colorFor(value, min, max) {
   return `rgb(${rgb.join(',')})`;
 }
 
+function formatDate(date) {
+  return `${date.slice(0, 4)}.${date.slice(4, 6)}.${date.slice(6, 8)}`;
+}
+
 function render() {
+  if (!populationData) return;
   const hour = Number(slider.value);
-  const values = features.map((feature) => populationData?.districts?.[String(feature.properties.code)]?.values?.[hour]).filter(Number.isFinite);
+  const values = cells.map((cell) => cell.values[hour]).filter(Number.isFinite);
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 1;
   document.querySelector('#selected-hour').textContent = `${String(hour).padStart(2, '0')}:00`;
   slider.style.setProperty('--progress', `${hour / 23 * 100}%`);
-  for (const shape of map.querySelectorAll('.dong-shape')) {
-    const value = populationData?.districts?.[shape.dataset.code]?.values?.[hour];
+
+  for (const shape of map.querySelectorAll('.grid-cell')) {
+    const value = populationData.cells[shape.dataset.cell]?.[hour];
     shape.setAttribute('fill', colorFor(value, min, max));
-    shape.querySelector('title').textContent = `${features.find((feature) => String(feature.properties.code) === shape.dataset.code)?.properties.name ?? ''} · ${Number.isFinite(value) ? `${numberFormat.format(value)}명` : '자료 없음'}`;
+    shape.querySelector('title').textContent = `${shape.dataset.cell} · ${Number.isFinite(value) ? `평균 ${numberFormat.format(value)}명` : '자료 없음'}`;
   }
 }
 
@@ -113,25 +120,18 @@ playButton.addEventListener('click', togglePlayback);
 
 async function start() {
   try {
-    const response = await fetch('data/boundaries.json');
-    if (!response.ok) throw new Error('행정동 경계 데이터를 불러오지 못했습니다.');
-    const boundaryData = await response.json();
-    features = boundaryData.features;
+    const response = await fetch('data/population-grid.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
+    populationData = await response.json();
     buildMap();
-    try {
-      const populationResponse = await fetch('/api/population');
-      if (!populationResponse.ok) throw new Error('생활인구 API 응답 오류');
-      populationData = await populationResponse.json();
-      document.querySelector('#data-date').textContent = populationData.date ? `${populationData.date.slice(0, 4)}.${populationData.date.slice(4, 6)}.${populationData.date.slice(6, 8)}` : '최신 제공 데이터';
-    } catch (error) {
-      console.error(error);
-      document.querySelector('#data-date').textContent = '자료 연결 대기';
-      document.querySelector('#map-message').textContent = '인구 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
-    }
+    document.querySelector('#data-date').textContent = `${formatDate(populationData.latestDate)} 기준`;
+    document.querySelector('#map-message').textContent = `${populationData.days}일 평균 · ${formatDate(populationData.fromDate)}–${formatDate(populationData.latestDate)}`;
     render();
   } catch (error) {
     console.error(error);
-    map.innerHTML = '<p class="load-error">서울시 행정동 경계 데이터를 불러오지 못했습니다.</p>';
+    document.querySelector('#data-date').textContent = '자료를 불러오지 못했습니다';
+    document.querySelector('#map-message').textContent = '자료 연결을 확인한 뒤 다시 시도해 주세요.';
+    map.innerHTML = '<p class="load-error">250m 격자 생활인구 자료를 불러오지 못했습니다.</p>';
   }
 }
 

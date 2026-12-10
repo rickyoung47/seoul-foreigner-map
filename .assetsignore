@@ -6,3 +6,4 @@
 .env.*
 .dev.vars
 README.md
+scripts

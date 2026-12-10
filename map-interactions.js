@@ -52,7 +52,7 @@ function attachMapInteractions(mapWrap) {
       const box = currentBox();
       activeDrag = {
         pointerId: event.pointerId,
-        target: event.target.closest?.('.dong-shape') ?? null,
+        target: event.target.closest?.('.dong-shape, .grid-cell') ?? null,
         startX: event.clientX,
         startY: event.clientY,
         box,
@@ -119,11 +119,11 @@ function attachMapInteractions(mapWrap) {
   new MutationObserver(observeMaps).observe(mapWrap, { childList: true, subtree: true });
 
   mapWrap.addEventListener('click', (event) => {
-    const shape = event.target.closest?.('.dong-shape');
+    const shape = event.target.closest?.('.dong-shape, .grid-cell');
     if (!shape) return;
     const title = shape.querySelector('title')?.textContent ?? shape.getAttribute('aria-label');
     if (!title) return;
-    popup.textContent = title.split(' · ')[0];
+    popup.textContent = shape.matches('.grid-cell') ? title : title.split(' · ')[0];
     popup.hidden = false;
   });
 }
