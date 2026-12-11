@@ -1,4 +1,4 @@
-const districtPanelData = fetch('data/grid-districts.json', { cache: 'no-store' })
+const districtPanelData = fetch('data/grid-districts.json?v=20261211-1', { cache: 'default' })
   .then((response) => {
     if (!response.ok) throw new Error('격자별 행정동 자료를 불러오지 못했습니다.');
     return response.json();
@@ -42,10 +42,11 @@ for (const mapCard of document.querySelectorAll('.map-card')) {
   panelsByCard.set(mapCard, createDistrictPanel(mapCard));
 }
 
-document.addEventListener('gridcellselect', async (event) => {
-  const { cellId, shape, title } = event.detail || {};
-  const mapWrap = event.target.closest('.map-card')?.querySelector('.map-wrap');
-  const mapCard = event.target.closest('.map-card');
+document.addEventListener('click', async (event) => {
+  const shape = event.target.closest?.('.grid-cell');
+  const cellId = shape?.dataset.cell;
+  const mapWrap = shape?.closest('.map-wrap');
+  const mapCard = shape?.closest('.map-card');
   const panel = mapCard && panelsByCard.get(mapCard);
   if (!cellId || !panel) return;
 
@@ -57,6 +58,7 @@ document.addEventListener('gridcellselect', async (event) => {
   const selection = panel.querySelector('.grid-district-panel__selection');
   const districtList = panel.querySelector('.grid-district-panel__districts');
   const cellLabel = panel.querySelector('.grid-district-panel__cell');
+  const title = shape.querySelector('title')?.textContent || shape.getAttribute('aria-label') || '';
   cellLabel.textContent = cellId + ' · 250m 격자';
   empty.textContent = '행정동 자료를 불러오는 중입니다.';
   empty.hidden = false;
@@ -78,11 +80,13 @@ document.addEventListener('gridcellselect', async (event) => {
     }
 
     for (const district of districts) {
+      const nameText = Array.isArray(district) ? district[0] : district.name;
+      const sharePercent = Array.isArray(district) ? district[1] : district.sharePercent;
       const row = document.createElement('li');
       const name = document.createElement('strong');
       const detail = document.createElement('small');
-      name.textContent = district.name;
-      detail.textContent = `${district.sharePercent}% 격자 면적 · ${metric}`;
+      name.textContent = nameText;
+      detail.textContent = `${sharePercent}% 격자 면적 · ${metric}`;
       row.append(name, detail);
       districtList.append(row);
     }
@@ -92,4 +96,4 @@ document.addEventListener('gridcellselect', async (event) => {
     console.error(error);
     empty.textContent = '행정동 자료를 불러오지 못했습니다.';
   }
-});
+}, true);

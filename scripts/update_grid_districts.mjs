@@ -165,18 +165,18 @@ async function main() {
       const area = intersectionArea(feature.polygons, box);
       if (area < 1) continue;
       overlaps.push({
-        code: feature.code,
         name: feature.name,
         sharePercent: Math.round(area / (CELL_SIZE ** 2) * 1000) / 10,
         overlapAreaM2: Math.round(area),
       });
     }
-    overlaps.sort((a, b) => b.overlapAreaM2 - a.overlapAreaM2 || a.code.localeCompare(b.code));
-    if (overlaps.length) cells[id] = overlaps;
+    overlaps.sort((a, b) => b.overlapAreaM2 - a.overlapAreaM2 || a.name.localeCompare(b.name, 'ko'));
+    if (overlaps.length) cells[id] = overlaps.map(({ name, sharePercent }) => [name, sharePercent]);
   }
 
   const payload = {
     source: 'data/boundaries.json · EPSG:5179 250m 격자와 행정동 경계의 면적 교차',
+    cellValueFormat: '[행정동 이름, 격자와 겹친 면적 비율(%)]',
     generatedAt: new Date().toISOString(),
     cellSizeMeters: CELL_SIZE,
     gridCount: ids.size,

@@ -55,6 +55,7 @@ function buildGridMap() {
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 250m 격자별 관광숙박업 밀도 지도');
 
+  const fragment = document.createDocumentFragment();
   for (const cell of cells) {
     const count = Number(counts[cell.id]) || 0;
     const shape = document.createElementNS(svg.namespaceURI, 'rect');
@@ -65,18 +66,18 @@ function buildGridMap() {
     shape.setAttribute('height', (CELL_SIZE * scale).toFixed(2));
     shape.setAttribute('fill', densityColor(count));
     shape.dataset.cell = cell.id;
-    const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = cell.id + ' · 영업 중 업소 ' + countFormat.format(count) + '곳';
-    shape.append(title);
-    svg.append(shape);
+    shape.setAttribute('aria-label', cell.id + ' · 영업 중 업소 ' + countFormat.format(count) + '곳');
+    fragment.append(shape);
   }
+  svg.append(fragment);
   gridCellCount = cells.length;
   gridMapElement.replaceChildren(svg);
 }
 
 function setGridMode(enabled) {
   if (enabled && !lodgingGridData) {
-    gridToggle.setAttribute('aria-checked', 'false');
+    gridToggle.setAttribute('aria-checked', 'true');
+    document.querySelector('#lodging-status').textContent = '격자 지도 준비 중';
     return;
   }
   document.body.dataset.lodgingGridMode = String(enabled);
@@ -104,15 +105,19 @@ function setGridMode(enabled) {
 
 async function loadLodgingGrid() {
   try {
-    const lodgingResponse = await fetch('data/lodging-grid.json', { cache: 'no-store' });
+    const lodgingResponse = await fetch('data/lodging-grid.json', { cache: 'default' });
     if (!lodgingResponse.ok) throw new Error('관광숙박업 격자 자료를 불러오지 못했습니다.');
     lodgingGridData = await lodgingResponse.json();
     buildGridMap();
     gridToggle.disabled = false;
-    setGridMode(false);
+    setGridMode(gridToggle.getAttribute('aria-checked') === 'true');
   } catch (error) {
     console.error(error);
     gridToggle.disabled = true;
+    gridToggle.setAttribute('aria-checked', 'false');
+    document.body.dataset.lodgingGridMode = 'false';
+    adminMapElement.hidden = false;
+    gridMapElement.hidden = true;
     document.querySelector('#lodging-grid-count').textContent = '격자 자료 없음';
     document.querySelector('#lodging-status').textContent = '격자 자료 연결 실패';
   }

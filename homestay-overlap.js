@@ -1,6 +1,10 @@
 const overlapMapElement = document.querySelector('#homestay-overlap-map');
+const lodgingCorrelationToggle = document.querySelector('#lodging-correlation-toggle');
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const CELL_SIZE = 25;
+let overlapDateText = '자료 불러오는 중';
+let overlapCountText = '격자 자료 불러오는 중';
+let overlapDetailText = '분석 자료 불러오는 중';
 
 function parseGridPosition(id) {
   const match = String(id).match(/^.{2}(\d{4})(\d{4})$/u);
@@ -73,10 +77,45 @@ function buildOverlapMap(populationData, homestayData) {
     svg.append(shape);
   }
   overlapMapElement.replaceChildren(svg);
-  document.querySelector('#overlap-date').textContent = formatDate(populationData.latestDate) + ' 기준';
-  document.querySelector('#overlap-cell-count').textContent = numberFormat.format(overlap.size) + '개 겹침 격자';
-  document.querySelector('#overlap-detail').textContent = '민박 상위 ' + numberFormat.format(topHomestay.size)
+  overlapDateText = formatDate(populationData.latestDate) + ' 기준';
+  overlapCountText = numberFormat.format(overlap.size) + '개 겹침 격자';
+  overlapDetailText = '민박 상위 ' + numberFormat.format(topHomestay.size)
     + '개 · 야간 상위 ' + numberFormat.format(topNight.size) + '개 · 전체 격자 ' + numberFormat.format(cells.length) + '개';
+  setActivationMapMode(lodgingCorrelationToggle.getAttribute('aria-checked') === 'true');
+}
+
+function setActivationMapMode(lodgingMode) {
+  const overlapLegend = document.querySelector('#homestay-overlap-legend');
+  const lodgingLegend = document.querySelector('#lodging-correlation-legend');
+  const overlapMap = document.querySelector('#homestay-overlap-map');
+  const lodgingMap = document.querySelector('#lodging-correlation-map');
+  const label = document.querySelector('#activation-map-label');
+  const count = document.querySelector('#activation-map-count');
+  const period = document.querySelector('#activation-map-period');
+  const detail = document.querySelector('#overlap-detail');
+  overlapMap.hidden = lodgingMode;
+  lodgingMap.hidden = !lodgingMode;
+  overlapLegend.hidden = lodgingMode;
+  lodgingLegend.hidden = !lodgingMode;
+  lodgingCorrelationToggle.setAttribute('aria-checked', String(lodgingMode));
+  lodgingCorrelationToggle.setAttribute('aria-label', lodgingMode ? '도시민박업 활성화 지도 보기' : '관광숙박업·야간인구 상관 지도 보기');
+  lodgingCorrelationToggle.querySelector('span:last-child').textContent = lodgingMode ? '도시민박업 지도' : '관광숙박업 분석';
+
+  if (lodgingMode) {
+    document.querySelector('#activation-data-label').textContent = '피어슨 상관계수';
+    document.querySelector('#overlap-date').textContent = document.querySelector('#night-lodging-r').textContent || '계산 중';
+    label.textContent = '야간인구·관광숙박업 상관 지도';
+    count.textContent = document.querySelector('#night-lodging-count').textContent || '분석 중';
+    period.textContent = document.querySelector('#night-lodging-period').textContent || '기간 불러오는 중';
+    detail.textContent = document.querySelector('#night-lodging-summary').textContent || '분석 자료 불러오는 중';
+  } else {
+    document.querySelector('#activation-data-label').textContent = '도시민박업 활성화 지역';
+    document.querySelector('#overlap-date').textContent = overlapDateText;
+    label.textContent = '도시민박업·야간 생활인구 상위 20% 중첩';
+    count.textContent = overlapCountText;
+    period.textContent = '야간 생활인구는 새벽 4시 30일 평균 기준';
+    detail.textContent = overlapDetailText;
+  }
 }
 
 async function startOverlapMap() {
@@ -93,11 +132,20 @@ async function startOverlapMap() {
     buildOverlapMap(populationData, homestayData);
   } catch (error) {
     console.error(error);
-    document.querySelector('#overlap-date').textContent = '자료 연결 실패';
-    document.querySelector('#overlap-cell-count').textContent = '자료 없음';
-    document.querySelector('#overlap-detail').textContent = '분석 자료를 불러오지 못했습니다.';
+    overlapDateText = '자료 연결 실패';
+    overlapCountText = '자료 없음';
+    overlapDetailText = '분석 자료를 불러오지 못했습니다.';
+    setActivationMapMode(lodgingCorrelationToggle.getAttribute('aria-checked') === 'true');
     overlapMapElement.innerHTML = '<p class="load-error">250m 격자 자료를 불러오지 못했습니다.</p>';
   }
 }
+
+lodgingCorrelationToggle.addEventListener('click', () => {
+  setActivationMapMode(lodgingCorrelationToggle.getAttribute('aria-checked') !== 'true');
+});
+document.addEventListener('nightlodgingready', () => {
+  if (lodgingCorrelationToggle.getAttribute('aria-checked') === 'true') setActivationMapMode(true);
+});
+setActivationMapMode(false);
 
 startOverlapMap();

@@ -4,38 +4,42 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="외국인관광도시민박업 밀도 상위 20%와 야간 생활인구 상위 20%가 겹치는 서울 250m 격자 지도" />
-    <title>외국인관광도시민박업 활성화 지역은 어디일까?</title>
+    <meta name="description" content="외국인관광도시민박업 활성화 지역과 관광숙박업·야간인구 상관 분석을 보는 250m 격자 지도" />
+    <title>활성화지역 (도시민박업)</title>
     <link rel="stylesheet" href="styles.css?v=10" />
-    <link rel="stylesheet" href="journey.css?v=20261211-4" />
+    <link rel="stylesheet" href="journey.css?v=20261211-5" />
   </head>
   <body>
     <main class="page">
-      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span>상위 20% 겹침 격자</span><b id="overlap-date">자료 불러오는 중</b></div></header>
-      <nav class="all-pages-nav" aria-label="전체 페이지">
+      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span id="activation-data-label">도시민박업 활성화 지역</span><b id="overlap-date">자료 불러오는 중</b></div></header>
+            <nav class="all-pages-nav" aria-label="전체 페이지">
         <a href="index.html"><span>01</span><strong>생활인구</strong></a>
         <a href="compare.html"><span>02</span><strong>숙박·관광 비교</strong></a>
         <a href="cluster.html"><span>03</span><strong>중심지 분석</strong></a>
         <a href="lodging.html"><span>04</span><strong>관광숙박업</strong></a>
-        <a href="homestay.html"><span>05</span><strong>도시민박업 밀도</strong></a>
-        <a href="hanok.html" aria-current="page"><span>06</span><strong>활성화 지역</strong></a>
-        <a href="next.html"><span>07</span><strong>빈 지도</strong></a>
+        <a href="lodging-activation.html"><span>05</span><strong>활성화지역 (관광숙박업)</strong></a>
+        <a href="hanok.html" aria-current="page"><span>06</span><strong>활성화지역 (도시민박업)</strong></a>
+        <a href="homestay.html"><span>07</span><strong>도시민박업 밀도</strong></a>
+        <a href="next.html"><span>08</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" aria-labelledby="question">
-        <div class="question-block"><p class="eyebrow">도시민박업 밀도 · 야간 생활인구</p><h1 id="question">외국인관광도시민박업<br /><em>활성화 지역은 어디일까?</em></h1><p class="summary">도시민박업 밀도 상위 20%와 야간 생활인구 상위 20%가 겹치는 격자입니다.</p></div>
-        <section class="map-card" aria-label="외국인관광도시민박업과 야간인구 상위 지역 겹침 지도">
-          <div class="map-meta"><span>250m 격자 · 상위 20% 중첩</span><span id="overlap-cell-count">격자 자료 불러오는 중</span></div>
-          <div class="map-wrap"><div id="homestay-overlap-map" role="img" aria-label="외국인관광도시민박업 밀도와 야간인구 상위 20%가 겹치는 격자 지도"></div></div>
-          <div class="comparison-legend overlap-legend"><div><i class="legend-equal"></i><span>그 외 서울 격자</span></div><div><i class="legend-both"></i><span>상위 20% 중첩</span></div></div>
-          <div class="map-bottom"><span>야간 생활인구는 새벽 4시 30일 평균 기준</span><span id="overlap-detail">분석 자료 불러오는 중</span></div>
+        <div class="question-block"><p class="eyebrow">활성화지역 · 도시민박업</p><h1 id="question">활성화지역<br /><em>(도시민박업)</em></h1><p class="summary">도시민박업·야간 생활인구 상위 격자와 관광숙박업 상관 분석을 전환해 볼 수 있습니다.</p></div>
+        <section class="map-card" aria-label="도시민박업 활성화 지역 지도">
+          <div class="map-meta map-meta--controls"><span id="activation-map-label">도시민박업·야간 생활인구 상위 20% 중첩</span><div class="map-meta-controls"><span id="activation-map-count">격자 자료 불러오는 중</span><button id="lodging-correlation-toggle" class="grid-view-switch" type="button" role="switch" aria-checked="false" aria-label="관광숙박업·야간인구 상관 지도 보기"><span class="grid-view-switch__track"><i></i></span><span>관광숙박업 분석</span></button></div></div>
+          <div class="map-wrap"><div id="homestay-overlap-map" role="img" aria-label="외국인관광도시민박업 밀도와 야간인구 상위 20% 중첩 지도"></div><div id="lodging-correlation-map" class="night-lodging-correlation-map" role="img" aria-label="야간인구와 관광숙박업소 밀도 피어슨 상관 지도" hidden></div></div>
+          <div id="homestay-overlap-legend" class="comparison-legend overlap-legend"><div><i class="legend-equal"></i><span>그 외 서울 격자</span></div><div><i class="legend-both"></i><span>상위 20% 중첩</span></div></div>
+          <div id="lodging-correlation-legend" class="comparison-legend lodging-correlation-legend" hidden><div><i class="lodging-correlation-legend__active"></i><span>두 지표 중앙값 초과</span></div><div class="lodging-correlation-legend__ramp"><small>상대 수준 낮음</small><i></i><small>높음</small></div></div>
+          <div class="map-bottom"><span id="activation-map-period">야간 생활인구는 새벽 4시 30일 평균 기준</span><span id="overlap-detail">분석 자료 불러오는 중</span></div>
         </section>
-        <footer class="footnote">민박업은 영업 중 업소 수가 있는 격자, 야간 생활인구는 인구가 있는 격자를 각각 높은 순으로 정렬해 상위 20%를 계산합니다.</footer>
+        <footer class="footnote">기본 지도는 도시민박업 밀도와 야간 생활인구 상위 20% 중첩 지역입니다. 스위치를 켜면 야간인구와 관광숙박업소 수의 피어슨 상관분석으로 전환합니다.</footer>
       </section>
+      <div class="logic-support" aria-hidden="true"><span id="night-lodging-r" data-night-lodging-r></span><span id="night-lodging-count" data-night-lodging-count></span><span id="night-lodging-summary" data-night-lodging-summary></span><span id="night-lodging-period" data-night-lodging-period></span></div>
     </main>
-    <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="homestay.html" aria-label="이전 페이지: 도시민박업 밀도" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="next.html" aria-label="다음 페이지" title="다음 페이지">→</a></nav>
-    <script src="homestay-overlap.js?v=2"></script>
-    <script src="map-interactions.js?v=4"></script>
-    <script src="grid-district-panel.js?v=1"></script>
+    <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="lodging-activation.html" aria-label="이전 페이지: 활성화지역 관광숙박업" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="homestay.html" aria-label="다음 페이지: 도시민박업 밀도" title="다음 페이지">→</a></nav>
+    <script src="homestay-overlap.js?v=3"></script>
+    <script src="night-lodging.js?v=1"></script>
+    <script src="map-interactions.js?v=5"></script>
+    <script src="grid-district-panel.js?v=3"></script>
     <script src="navigation.js?v=2"></script>
   </body>
 </html>
