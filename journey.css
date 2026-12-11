@@ -88,9 +88,8 @@ html body .map-card .map-wrap #lodging-map svg,
 html body .map-card .map-wrap #lodging-grid-map svg,
 html body .map-card .map-wrap #accommodation-map svg,
 html body .map-card .map-wrap #homestay-grid-map svg,
-html body .map-card .map-wrap #homestay-overlap-map svg,
+html body .map-card .map-wrap #homestay-activation-map svg,
 html body .map-card .map-wrap #lodging-activation-map svg,
-html body .map-card .map-wrap #lodging-correlation-map svg,
 html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:none;max-height:none}
 .all-pages-nav{position:relative;z-index:5;width:100%;margin:0 auto 4px;padding:8px 0;display:flex;align-items:center;gap:4px;overflow-x:auto;border:0;border-radius:0;background:transparent;box-shadow:none;scrollbar-width:none}
 .all-pages-nav::-webkit-scrollbar{display:none}
@@ -148,6 +147,10 @@ html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:no
 .lodging-correlation-legend__ramp>i{display:block;width:100px;height:8px;border-radius:99px;background:linear-gradient(90deg,#d3e5f8,#0a2f5e)}
 .grid-cell--correlation-high{stroke:#4c6f96;stroke-width:.32}
 @media(max-width:700px){.lodging-correlation-legend{gap:8px 12px;padding:4px 10px 7px;font-size:7px}.lodging-correlation-legend__ramp{flex:1 1 100%;margin-left:0}.lodging-correlation-legend__ramp>i{flex:1;width:auto}}
+.map-meta .correlation-meta{display:flex;align-items:center;gap:9px;color:#64748b;font:500 9px 'DM Mono',monospace;letter-spacing:.03em;white-space:nowrap}
+.map-meta .correlation-meta strong{color:#183b68;font:700 12px 'DM Mono',monospace;letter-spacing:0}
+.map-meta .correlation-meta span:last-child{color:#64748b;letter-spacing:0}
+@media(max-width:700px){.map-card .map-meta:has(.correlation-meta){gap:5px;padding:0 8px;font-size:7px;letter-spacing:.04em}.map-meta .correlation-meta{gap:5px;font-size:7px}.map-meta .correlation-meta strong{font-size:10px}.map-meta .correlation-meta span:first-child{display:none}}
 .map-card{position:relative}
 .grid-district-panel{position:absolute;z-index:5;top:48px;right:0;bottom:42px;display:flex;width:min(300px,85vw);overflow:hidden;border-left:1px solid #cbd5e1;background:#fff;box-shadow:-12px 0 28px #14294b18;transform:translateX(calc(100% - 38px));transition:transform .22s ease}
 .grid-district-panel.is-open{transform:translateX(0)}
