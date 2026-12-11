@@ -4,6 +4,9 @@ const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 const mapElement = document.querySelector('#comparison-map');
 const gridMapElement = document.querySelector('#comparison-grid-map');
 const gridToggle = document.querySelector('#comparison-grid-toggle');
+const gridFilters = document.querySelector('#comparison-grid-filters');
+const sleepingToggle = document.querySelector('#comparison-sleeping-toggle');
+const touringToggle = document.querySelector('#comparison-touring-toggle');
 
 let comparisonData = null;
 let populationGridData = null;
@@ -13,6 +16,8 @@ let comparisonGridShapes = new Map();
 let selectedCode = null;
 let mapGroup = null;
 let gridMode = false;
+let sleepingEnabled = true;
+let touringEnabled = true;
 let mapScale = 1;
 let mapOffsetX = 0;
 let mapOffsetY = 0;
@@ -339,6 +344,8 @@ function updateGridColors() {
       : sleepRank != null ? rankColor(sleepRank, sleeping.length, 'sleep')
         : tourRank != null ? rankColor(tourRank, touring.length, 'tour')
           : '#f5f8fc';
+    const hiddenByFilter = sleepRank != null ? !sleepingEnabled : tourRank != null ? !touringEnabled : false;
+    shape.style.display = hiddenByFilter ? 'none' : '';
     shape.setAttribute('fill', fill);
     shape.setAttribute('aria-label', metrics
       ? code + ' · ' + categoryLabel(metrics.ratio) + ' · 새벽 평균 ' + formatAverage(metrics.dawnAverage) + ' · 낮 평균 ' + formatAverage(metrics.daytimeAverage)
@@ -357,6 +364,7 @@ function setGridMode(enabled) {
   gridMode = enabled;
   mapElement.hidden = enabled;
   gridMapElement.hidden = !enabled;
+  gridFilters.hidden = !enabled;
   gridToggle.setAttribute('aria-checked', String(enabled));
   document.querySelector('#comparison-map-label').textContent = enabled
     ? '250m 격자별 숙박·관광 생활인구'
@@ -500,6 +508,16 @@ async function start() {
 
 document.querySelector('#comparison-map-reset').addEventListener('click', resetMapView);
 gridToggle.addEventListener('click', () => setGridMode(gridToggle.getAttribute('aria-checked') !== 'true'));
+sleepingToggle.addEventListener('click', () => {
+  sleepingEnabled = !sleepingEnabled;
+  sleepingToggle.setAttribute('aria-checked', String(sleepingEnabled));
+  updateGridColors();
+});
+touringToggle.addEventListener('click', () => {
+  touringEnabled = !touringEnabled;
+  touringToggle.setAttribute('aria-checked', String(touringEnabled));
+  updateGridColors();
+});
 start().catch((error) => {
   console.error(error);
   document.querySelector('#comparison-date').textContent = '자료 연결 실패';

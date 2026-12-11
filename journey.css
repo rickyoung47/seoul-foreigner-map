@@ -85,6 +85,7 @@ html body .map-card .map-wrap #comparison-grid-map svg,
 html body .map-card .map-wrap #cluster-map svg,
 html body .map-card .map-wrap #cluster-grid-map svg,
 html body .map-card .map-wrap #lodging-map svg,
+html body .map-card .map-wrap #lodging-grid-map svg,
 html body .map-card .map-wrap #accommodation-map svg,
 html body .map-card .map-wrap #homestay-grid-map svg,
 html body .map-card .map-wrap #homestay-overlap-map svg,
@@ -122,4 +123,17 @@ html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:no
 .overlap-legend .legend-equal{background:#f8fbff}
 .overlap-legend .legend-both{background:#183b68}
 #homestay-legend>i{background:linear-gradient(90deg,#eff6ff,#173e6b)}
+.cluster-page .comparison-legend .legend-sleep{background:#1d4ed8}
+.cluster-page .comparison-legend .legend-tour{background:#e97817}
+.cluster-page .comparison-legend .legend-both{background:#16834a}
+.grid-map-controls{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.grid-category-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.grid-category-controls[hidden]{display:none!important}
+.grid-category-controls .grid-view-switch{padding:3px 7px;font-size:8px}
+.grid-category-controls .grid-view-switch--sleeping[aria-checked=true]{border-color:#1d4ed8;background:#edf3ff;color:#173e6b}
+.grid-category-controls .grid-view-switch--sleeping[aria-checked=true] .grid-view-switch__track{background:#1d4ed8}
+.grid-category-controls .grid-view-switch--touring[aria-checked=true]{border-color:#e97817;background:#fff3e8;color:#9a3d00}
+.grid-category-controls .grid-view-switch--touring[aria-checked=true] .grid-view-switch__track{background:#e97817}
+.map-meta--controls:has(.grid-category-controls:not([hidden])){min-height:78px}
 @media(max-width:700px){.grid-view-switch{gap:5px;padding:4px 6px;font-size:8px}.grid-view-switch__track{width:25px;height:15px}.grid-view-switch__track i{width:11px;height:11px}.grid-view-switch[aria-checked=true] .grid-view-switch__track i{transform:translateX(10px)}}
+@media(max-width:700px){.grid-map-controls{gap:4px}.grid-category-controls{gap:4px}.grid-category-controls .grid-view-switch{gap:4px;padding:3px 5px;font-size:7px}.map-meta--controls:has(.grid-category-controls:not([hidden])){min-height:82px}}

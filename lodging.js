@@ -76,7 +76,13 @@ function drawMap(features, lodgingData) {
   }
   target.replaceChildren(svg);
   document.querySelector('#lodging-dong-count').textContent = `${features.length}개 행정동`;
-  if (lodgingData) document.querySelector('#lodging-status').textContent = `최대 ${rateFormat.format(maximum)}개/100km²`;
+  if (lodgingData) {
+    const status = `최대 ${rateFormat.format(maximum)}개/100km²`;
+    document.body.dataset.lodgingAdminStatus = status;
+    if (document.body.dataset.lodgingGridMode !== 'true') {
+      document.querySelector('#lodging-status').textContent = status;
+    }
+  }
 }
 
 async function start() {
@@ -92,7 +98,9 @@ async function start() {
     drawMap(boundaries.features, lodgingData);
   } catch (error) {
     console.error(error);
-    document.querySelector('#lodging-status').textContent = '자료 연결 실패';
+    if (document.body.dataset.lodgingGridMode !== 'true') {
+      document.querySelector('#lodging-status').textContent = '자료 연결 실패';
+    }
   }
 }
 

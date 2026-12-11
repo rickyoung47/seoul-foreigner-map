@@ -243,10 +243,10 @@ async function analyzeMoran(values, queenNeighbors, seed) {
 function lisaLabel(index) {
   const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
   const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
-  if (hasLodging && hasTourism) return '숙박·관광 High-High 중첩';
-  if (hasLodging) return '숙박 High-High';
-  if (hasTourism) return '관광 High-High';
-  return '유의한 High-High 없음';
+  if (hasLodging && hasTourism) return '숙박·관광 고-고 중첩';
+  if (hasLodging) return '숙박 고-고';
+  if (hasTourism) return '관광 고-고';
+  return '유의한 고-고 없음';
 }
 
 function applyClusterColors() {
@@ -256,8 +256,8 @@ function applyClusterColors() {
     const hasLodging = lodgingAnalysis?.hotspots.has(index) ?? false;
     const hasTourism = tourismAnalysis?.hotspots.has(index) ?? false;
     const fill = hasLodging && hasTourism
-      ? '#102949'
-      : hasLodging ? '#183d68' : hasTourism ? '#426b9b' : '#f5f8fc';
+      ? '#16834a'
+      : hasLodging ? '#1d4ed8' : hasTourism ? '#e97817' : '#f5f8fc';
     path.setAttribute('fill', fill);
     path.classList.toggle('is-selected', selectedCode === String(features[index].properties.code));
     const code = String(features[index].properties.code);
@@ -463,9 +463,9 @@ function buildGridMap() {
     const dayLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.day, 0) / neighbors.length : 0;
     const nightHigh = topNight.has(cell.id) && nightLag >= nightThreshold;
     const dayHigh = topDay.has(cell.id) && dayLag >= dayThreshold;
-    const fill = nightHigh && dayHigh ? '#102949'
-      : nightHigh ? '#183b68'
-        : dayHigh ? '#426b9b'
+    const fill = nightHigh && dayHigh ? '#16834a'
+      : nightHigh ? '#1d4ed8'
+        : dayHigh ? '#e97817'
           : '#f5f8fc';
     const shape = document.createElementNS(SVG_NS, 'rect');
     shape.setAttribute('class', 'grid-cell');

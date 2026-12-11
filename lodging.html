@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="서울시 행정동별 관광숙박업소 밀도 지도" />
+    <meta name="description" content="서울시 행정동과 250m 격자별 관광숙박업소 밀도 지도" />
     <title>관광숙박업소는 어디에 많을까?</title>
     <link rel="stylesheet" href="styles.css?v=1" />
-    <link rel="stylesheet" href="journey.css?v=20261211-2" />
+    <link rel="stylesheet" href="journey.css?v=20261211-3" />
   </head>
   <body>
     <main class="page">
-      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span>행정동별 관광숙박업 밀도</span><b id="lodging-status">자료 불러오는 중</b></div></header>
+      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span>관광숙박업 밀도</span><b id="lodging-status">자료 불러오는 중</b></div></header>
       <nav class="all-pages-nav" aria-label="전체 페이지">
       <a href="index.html" aria-label="생활인구" ><span>01</span><strong>생활인구</strong></a>
       <a href="compare.html" aria-label="숙박·관광 비교" ><span>02</span><strong>숙박·관광 비교</strong></a>
@@ -23,18 +23,19 @@
       <a href="next.html" aria-label="빈 지도" ><span>08</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" aria-labelledby="question">
-        <div class="question-block"><p class="eyebrow">서울 · 관광숙박업</p><h1 id="question">관광숙박업소는<br /><em>어디에 많을까?</em></h1><p class="summary">영업 중인 관광숙박업소 수를 행정동 면적으로 나눠 비교합니다.</p></div>
-        <section class="map-card" aria-label="행정동별 관광숙박업 밀도 지도">
-          <div class="map-meta"><span>관광숙박업 밀도</span><span id="lodging-dong-count">행정동 경계</span></div>
-          <div class="map-wrap"><div id="lodging-map" role="img" aria-label="서울시 행정동별 관광숙박업 밀도 지도"></div></div>
-          <div class="density-legend"><span>낮음</span><i></i><span>높음</span><small>업소 수 / km² × 100</small></div>
-          <div class="map-bottom"><span>서울시 행정동 경계</span><span>진한 보라색일수록 업소 밀도가 높습니다.</span></div>
+        <div class="question-block"><p class="eyebrow">서울 · 관광숙박업</p><h1 id="question">관광숙박업소는<br /><em>어디에 많을까?</em></h1><p class="summary">영업 중인 관광숙박업소 밀도를 행정동 또는 250m 격자 단위로 살펴봅니다.</p></div>
+        <section class="map-card" aria-label="관광숙박업 밀도 지도">
+          <div class="map-meta map-meta--controls"><span id="lodging-map-label">관광숙박업 밀도</span><div class="map-meta-controls"><span id="lodging-dong-count">행정동 경계</span><span id="lodging-grid-count" hidden>격자 자료 불러오는 중</span><button id="lodging-grid-toggle" class="grid-view-switch" type="button" role="switch" aria-checked="false" aria-label="250m 격자 지도 보기" disabled><span class="grid-view-switch__track"><i></i></span><span>250m 격자</span></button></div></div>
+          <div class="map-wrap"><div id="lodging-map" role="img" aria-label="서울시 행정동별 관광숙박업 밀도 지도"></div><div id="lodging-grid-map" role="img" aria-label="서울시 250m 격자별 관광숙박업 밀도 지도" hidden></div></div>
+          <div class="density-legend"><span>낮음</span><i></i><span>높음</span><small id="lodging-legend-unit">업소 수 / 100km²</small></div>
+          <div class="map-bottom"><span id="lodging-map-unit">서울시 행정동 경계</span><span id="lodging-map-note">진한 파랑일수록 업소 밀도가 높습니다.</span></div>
         </section>
         <footer class="footnote">자료: 서울시 관광숙박업 인허가 정보 · 면적: 서울시 행정동 경계 기하 면적</footer>
       </section>
     </main>
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="cluster.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="correlation.html" aria-label="다음 페이지: 야간인구와 관광숙박업" title="다음 페이지">→</a></nav>
-    <script src="lodging.js?v=4"></script>
+    <script src="lodging.js?v=5"></script>
+    <script src="lodging-grid.js?v=1"></script>
     <script src="map-interactions.js?v=2"></script>
     <script src="navigation.js?v=2"></script>
   </body>
