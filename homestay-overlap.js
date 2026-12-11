@@ -64,7 +64,11 @@ function buildOverlapMap(populationData, homestayData) {
     shape.setAttribute('aria-label', cell.id + (isOverlap ? ' · 상위 20% 중첩 지역' : ' · 중첩 지역 아님'));
     shape.dataset.cell = cell.id;
     const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = cell.id + (isOverlap ? ' · 도시민박업·야간인구 상위 20% 중첩' : ' · 상위 20% 중첩 아님');
+    const lodgingCount = Number(homestayData.cells?.[cell.id]) || 0;
+    const nightPopulation = Number(populationData.cells?.[cell.id]?.[4]) || 0;
+    title.textContent = cell.id + (isOverlap ? ' · 도시민박업·야간인구 상위 20% 중첩' : ' · 상위 20% 중첩 아님')
+      + ' · 도시민박업 ' + numberFormat.format(lodgingCount) + '곳'
+      + ' · 새벽 4시 생활인구 ' + numberFormat.format(nightPopulation) + '명';
     shape.append(title);
     svg.append(shape);
   }

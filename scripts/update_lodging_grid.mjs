@@ -136,6 +136,17 @@ async function main() {
   }
 
   if (!mappedLocations) throw new Error('관광숙박업소 위치를 250m 격자에 연결하지 못했습니다.');
+  const [population, homestay] = await Promise.all([
+    readFile(new URL('../data/population-grid.json', import.meta.url), 'utf8').then(JSON.parse),
+    readFile(new URL('../data/homestay-grid.json', import.meta.url), 'utf8').then(JSON.parse),
+  ]);
+  const gridIds = new Set([
+    ...Object.keys(population.cells || {}),
+    ...Object.keys(homestay.cells || {}),
+    ...cells.keys(),
+  ]);
+  const densityByGrid = Object.fromEntries([...gridIds].sort((a, b) => a.localeCompare(b, 'ko'))
+    .map((id) => [id, cells.get(id) || 0]));
   const payload = {
     source: '서울특별시 관광숙박업 인허가 정보',
     service: SERVICE,
@@ -147,7 +158,7 @@ async function main() {
     mappedLocations,
     missingCoordinates,
     outsideSeoulGrid,
-    cells: Object.fromEntries([...cells.entries()].sort(([a], [b]) => a.localeCompare(b, 'ko'))),
+    cells: densityByGrid,
   };
   const destination = new URL('../data/lodging-grid.json', import.meta.url);
   const json = JSON.stringify(payload) + '\n';

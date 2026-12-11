@@ -125,6 +125,12 @@ function attachMapInteractions(mapWrap) {
     if (!title) return;
     popup.textContent = shape.matches('.grid-cell') ? title : title.split(' · ')[0];
     popup.hidden = false;
+    if (shape.matches('.grid-cell') && shape.dataset.cell) {
+      mapWrap.dispatchEvent(new CustomEvent('gridcellselect', {
+        bubbles: true,
+        detail: { cellId: shape.dataset.cell, shape, title, mapWrap },
+      }));
+    }
   });
 }
 

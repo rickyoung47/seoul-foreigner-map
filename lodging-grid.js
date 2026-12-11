@@ -3,7 +3,6 @@ const gridMapElement = document.querySelector('#lodging-grid-map');
 const gridToggle = document.querySelector('#lodging-grid-toggle');
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const CELL_SIZE = 25;
-let populationGridData = null;
 let lodgingGridData = null;
 let gridCellCount = 0;
 let maximumGridCount = 0;
@@ -35,11 +34,7 @@ function densityColor(value) {
 
 function buildGridMap() {
   const counts = lodgingGridData.cells || {};
-  const ids = new Set([
-    ...Object.keys(populationGridData.cells || {}),
-    ...Object.keys(counts),
-  ]);
-  const cells = [...ids].map((id) => {
+  const cells = Object.keys(counts).map((id) => {
     const position = parseGridPosition(id);
     return position ? { id, x: position[0], y: position[1] } : null;
   }).filter(Boolean);
@@ -109,15 +104,9 @@ function setGridMode(enabled) {
 
 async function loadLodgingGrid() {
   try {
-    const [populationResponse, lodgingResponse] = await Promise.all([
-      fetch('data/population-grid.json', { cache: 'no-store' }),
-      fetch('data/lodging-grid.json', { cache: 'no-store' }),
-    ]);
-    if (!populationResponse.ok || !lodgingResponse.ok) throw new Error('관광숙박업 격자 자료를 불러오지 못했습니다.');
-    [populationGridData, lodgingGridData] = await Promise.all([
-      populationResponse.json(),
-      lodgingResponse.json(),
-    ]);
+    const lodgingResponse = await fetch('data/lodging-grid.json', { cache: 'no-store' });
+    if (!lodgingResponse.ok) throw new Error('관광숙박업 격자 자료를 불러오지 못했습니다.');
+    lodgingGridData = await lodgingResponse.json();
     buildGridMap();
     gridToggle.disabled = false;
     setGridMode(false);
@@ -125,6 +114,7 @@ async function loadLodgingGrid() {
     console.error(error);
     gridToggle.disabled = true;
     document.querySelector('#lodging-grid-count').textContent = '격자 자료 없음';
+    document.querySelector('#lodging-status').textContent = '격자 자료 연결 실패';
   }
 }
 

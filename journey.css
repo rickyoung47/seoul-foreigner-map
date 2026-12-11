@@ -89,7 +89,6 @@ html body .map-card .map-wrap #lodging-grid-map svg,
 html body .map-card .map-wrap #accommodation-map svg,
 html body .map-card .map-wrap #homestay-grid-map svg,
 html body .map-card .map-wrap #homestay-overlap-map svg,
-html body .map-card .map-wrap #correlation-map svg,
 html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:none;max-height:none}
 .all-pages-nav{position:relative;z-index:5;width:100%;margin:0 auto 4px;padding:8px 0;display:flex;align-items:center;gap:4px;overflow-x:auto;border:0;border-radius:0;background:transparent;box-shadow:none;scrollbar-width:none}
 .all-pages-nav::-webkit-scrollbar{display:none}
@@ -137,3 +136,20 @@ html body .map-card .map-wrap #blank-map svg{width:100%;height:100%;max-width:no
 .map-meta--controls:has(.grid-category-controls:not([hidden])){min-height:78px}
 @media(max-width:700px){.grid-view-switch{gap:5px;padding:4px 6px;font-size:8px}.grid-view-switch__track{width:25px;height:15px}.grid-view-switch__track i{width:11px;height:11px}.grid-view-switch[aria-checked=true] .grid-view-switch__track i{transform:translateX(10px)}}
 @media(max-width:700px){.grid-map-controls{gap:4px}.grid-category-controls{gap:4px}.grid-category-controls .grid-view-switch{gap:4px;padding:3px 5px;font-size:7px}.map-meta--controls:has(.grid-category-controls:not([hidden])){min-height:82px}}
+.map-card{position:relative}
+.grid-district-panel{position:absolute;z-index:5;top:48px;right:0;bottom:42px;display:flex;width:min(300px,85vw);overflow:hidden;border-left:1px solid #cbd5e1;background:#fff;box-shadow:-12px 0 28px #14294b18;transform:translateX(calc(100% - 38px));transition:transform .22s ease}
+.grid-district-panel.is-open{transform:translateX(0)}
+.grid-district-panel__tab{flex:0 0 38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:5px 2px;border:0;border-right:1px solid #e2e8f0;background:#f1f5f9;color:#183b68;font:600 9px 'Noto Sans KR',sans-serif;line-height:1.25;cursor:pointer}
+.grid-district-panel__tab>span:first-child{font-size:15px}
+.grid-district-panel__tab:focus-visible{outline:2px solid #183b68;outline-offset:-3px}
+.grid-district-panel__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:17px 14px;overflow:auto;color:#183b68}
+.grid-district-panel__body h2{margin:0;font-size:13px;font-weight:700}
+.grid-district-panel__empty{margin:0;color:#64748b;font-size:11px;line-height:1.6}
+.grid-district-panel__selection{min-height:0;display:flex;flex-direction:column;gap:8px}
+.grid-district-panel__selection[hidden]{display:none}
+.grid-district-panel__cell{margin:0;padding-bottom:8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:10px}
+.grid-district-panel__districts{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.grid-district-panel__districts li{display:flex;flex-direction:column;gap:4px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+.grid-district-panel__districts strong{font-size:12px}
+.grid-district-panel__districts small{color:#52647b;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:700px){.grid-district-panel{top:45px;bottom:40px;width:min(260px,82vw)}.grid-district-panel__body{padding:13px 10px}.grid-district-panel__districts li{padding:7px}}
