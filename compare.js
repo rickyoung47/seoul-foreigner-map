@@ -2,12 +2,17 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const populationFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const mapElement = document.querySelector('#comparison-map');
+const gridMapElement = document.querySelector('#comparison-grid-map');
+const gridToggle = document.querySelector('#comparison-grid-toggle');
 
 let comparisonData = null;
+let populationGridData = null;
 let comparisonFeatures = [];
 let comparisonShapes = new Map();
+let comparisonGridShapes = new Map();
 let selectedCode = null;
 let mapGroup = null;
+let gridMode = false;
 let mapScale = 1;
 let mapOffsetX = 0;
 let mapOffsetY = 0;
@@ -259,6 +264,122 @@ function updateMapColors() {
   }
 }
 
+function gridCoordinates(cellId) {
+  const match = String(cellId).match(/^.{2}(\d{4})(\d{4})$/u);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+function buildGridMap() {
+  const cells = Object.entries(populationGridData.cells ?? {})
+    .map(([id, values]) => ({ id, values, position: gridCoordinates(id) }))
+    .filter((cell) => cell.position && Array.isArray(cell.values) && cell.values.length === 24)
+    .map((cell) => ({ ...cell, x: cell.position[0], y: cell.position[1] }));
+  if (!cells.length) throw new Error('250m 격자 자료가 비어 있습니다.');
+
+  const cellSize = 25;
+  const minX = Math.min(...cells.map((cell) => cell.x));
+  const maxX = Math.max(...cells.map((cell) => cell.x + cellSize));
+  const minY = Math.min(...cells.map((cell) => cell.y));
+  const maxY = Math.max(...cells.map((cell) => cell.y + cellSize));
+  const scale = Math.min(792 / (maxX - minX), 494 / (maxY - minY));
+  const left = (900 - (maxX - minX) * scale) / 2;
+  const top = (610 - (maxY - minY) * scale) / 2;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'seoul-grid-map');
+  svg.setAttribute('viewBox', '0 0 900 610');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('role', 'group');
+  svg.setAttribute('aria-label', '서울시 250m 격자별 숙박 및 관광 생활인구 비교 지도');
+  comparisonGridShapes = new Map();
+
+  for (const cell of cells) {
+    const shape = document.createElementNS(SVG_NS, 'rect');
+    shape.setAttribute('class', 'grid-cell');
+    shape.setAttribute('x', (left + (cell.x - minX) * scale).toFixed(2));
+    shape.setAttribute('y', (top + (maxY - cell.y - cellSize) * scale).toFixed(2));
+    shape.setAttribute('width', (cellSize * scale).toFixed(2));
+    shape.setAttribute('height', (cellSize * scale).toFixed(2));
+    shape.dataset.cell = cell.id;
+    const title = document.createElementNS(SVG_NS, 'title');
+    title.textContent = cell.id;
+    shape.append(title);
+    svg.append(shape);
+    comparisonGridShapes.set(cell.id, shape);
+  }
+  gridMapElement.replaceChildren(svg);
+}
+
+function gridMetrics(cellId) {
+  const values = populationGridData?.cells?.[cellId];
+  if (!Array.isArray(values) || values.length !== 24) return null;
+  const dawnAverage = values[4];
+  const daytimeAverage = values[14];
+  const ratio = dawnAverage > 0 ? daytimeAverage / dawnAverage : daytimeAverage > 0 ? Infinity : null;
+  return { dawnAverage, daytimeAverage, ratio };
+}
+
+function updateGridColors() {
+  const rows = [...comparisonGridShapes.keys()].map((code) => {
+    const metrics = gridMetrics(code);
+    return metrics ? { code, ...metrics } : null;
+  }).filter(Boolean);
+  const sleeping = rows.filter((item) => Number.isFinite(item.ratio) && item.ratio < 1)
+    .sort((a, b) => a.ratio - b.ratio || a.code.localeCompare(b.code, 'ko'));
+  const touring = rows.filter((item) => item.ratio === Infinity || (Number.isFinite(item.ratio) && item.ratio > 1))
+    .sort((a, b) => (a.ratio === Infinity ? -1 : b.ratio === Infinity ? 1 : b.ratio - a.ratio) || a.code.localeCompare(b.code, 'ko'));
+  const sleepingRanks = new Map(sleeping.map((item, index) => [item.code, index]));
+  const touringRanks = new Map(touring.map((item, index) => [item.code, index]));
+
+  for (const [code, shape] of comparisonGridShapes) {
+    const metrics = gridMetrics(code);
+    const sleepRank = sleepingRanks.get(code);
+    const tourRank = touringRanks.get(code);
+    const fill = metrics?.ratio === 1
+      ? '#dbe3ed'
+      : sleepRank != null ? rankColor(sleepRank, sleeping.length, 'sleep')
+        : tourRank != null ? rankColor(tourRank, touring.length, 'tour')
+          : '#f5f8fc';
+    shape.setAttribute('fill', fill);
+    shape.setAttribute('aria-label', metrics
+      ? code + ' · ' + categoryLabel(metrics.ratio) + ' · 새벽 평균 ' + formatAverage(metrics.dawnAverage) + ' · 낮 평균 ' + formatAverage(metrics.daytimeAverage)
+      : code + ' · 자료 없음');
+    shape.querySelector('title').textContent = metrics
+      ? code + ' · ' + categoryLabel(metrics.ratio) + ' · 새벽 평균 ' + formatAverage(metrics.dawnAverage) + ' · 낮 평균 ' + formatAverage(metrics.daytimeAverage)
+      : code + ' · 생활인구 자료 없음';
+  }
+}
+
+function setGridMode(enabled) {
+  if (enabled && !populationGridData) {
+    gridToggle.setAttribute('aria-checked', 'false');
+    return;
+  }
+  gridMode = enabled;
+  mapElement.hidden = enabled;
+  gridMapElement.hidden = !enabled;
+  gridToggle.setAttribute('aria-checked', String(enabled));
+  document.querySelector('#comparison-map-label').textContent = enabled
+    ? '250m 격자별 숙박·관광 생활인구'
+    : '행정동별 숙박·관광 생활인구';
+  document.querySelector('#comparison-dong-count').textContent = enabled
+    ? countFormat.format(comparisonGridShapes.size) + '개 격자'
+    : comparisonFeatures.length + '개 행정동';
+  document.querySelector('#comparison-average-label').textContent = enabled
+    ? populationGridData.days + '일 평균'
+    : '최근 7개 제공일 평균';
+  document.querySelector('#comparison-date').textContent = formatDate(
+    enabled ? populationGridData.latestDate : comparisonData?.latestDate,
+  );
+  document.querySelector('#comparison-mode-note').textContent = enabled
+    ? '04시와 14시 월평균 비교 · 진할수록 분류 내 비중이 큽니다'
+    : '진할수록 해당 분류 상위 순위 · 최근 7일 평균';
+  document.querySelector('#comparison-period').textContent = enabled
+    ? formatDate(populationGridData.fromDate) + '~' + formatDate(populationGridData.latestDate) + ' · ' + populationGridData.days + '일 평균'
+    : comparisonData?.dates?.length
+      ? formatDate(comparisonData.dates[0]) + '~' + formatDate(comparisonData.dates.at(-1)) + ' · ' + comparisonData.dates.length + '개 제공일 평균'
+      : '최근 7개 제공일 평균';
+}
+
 function selectDong(code) {
   selectedCode = code;
   for (const [featureCode, path] of comparisonShapes) {
@@ -348,24 +469,41 @@ async function start() {
   document.querySelector('#comparison-dong-count').textContent = String(comparisonFeatures.length);
   buildMap(comparisonFeatures);
 
-  const response = await fetch('/api/population-comparison');
-  if (!response.ok) throw new Error('최근 일주일의 생활인구 자료를 불러오지 못했습니다.');
-  comparisonData = await response.json();
-  const dates = comparisonData.dates ?? [];
-  const period = dates.length
-    ? `${formatDate(dates[0])}~${formatDate(dates.at(-1))} · ${dates.length}개 제공일 평균`
-    : '최근 7개 제공일 평균';
-  document.querySelector('#comparison-period').textContent = period;
-  document.querySelector('#comparison-date').textContent = formatDate(comparisonData.latestDate);
-  updateMapColors();
+  const [comparisonResult, gridResult] = await Promise.allSettled([
+    fetch('/api/population-comparison').then((response) => {
+      if (!response.ok) throw new Error('최근 일주일의 생활인구 자료를 불러오지 못했습니다.');
+      return response.json();
+    }),
+    fetch('data/population-grid.json', { cache: 'no-store' }).then((response) => {
+      if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
+      return response.json();
+    }),
+  ]);
+  if (comparisonResult.status === 'fulfilled') {
+    comparisonData = comparisonResult.value;
+    updateMapColors();
+  }
+  if (gridResult.status === 'fulfilled') {
+    populationGridData = gridResult.value;
+    buildGridMap();
+    updateGridColors();
+    gridToggle.disabled = false;
+  } else {
+    gridToggle.disabled = true;
+  }
   renderRankings();
+  setGridMode(false);
+  if (comparisonResult.status === 'rejected' && gridResult.status === 'rejected') {
+    throw new Error('생활인구 비교 자료를 불러오지 못했습니다.');
+  }
 }
 
 document.querySelector('#comparison-map-reset').addEventListener('click', resetMapView);
+gridToggle.addEventListener('click', () => setGridMode(gridToggle.getAttribute('aria-checked') !== 'true'));
 start().catch((error) => {
   console.error(error);
   document.querySelector('#comparison-date').textContent = '자료 연결 실패';
-  document.querySelector('#comparison-period').textContent = '최근 일주일의 생활인구 자료를 불러오지 못했습니다.';
+  document.querySelector('#comparison-period').textContent = '생활인구 비교 자료를 불러오지 못했습니다.';
   document.querySelector('#sleeping-count').textContent = '자료 없음';
   document.querySelector('#touring-count').textContent = '자료 없음';
   renderRankingRows('sleeping-ranking', [], 'sleep');

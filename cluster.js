@@ -4,14 +4,18 @@ const SIGNIFICANCE = 0.05;
 const valueFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const mapElements = { lisa: document.querySelector('#cluster-map') };
+const gridMapElement = document.querySelector('#cluster-grid-map');
+const gridToggle = document.querySelector('#cluster-grid-toggle');
 
 let comparisonData = null;
+let populationGridData = null;
 let features = [];
 let adjacency = [];
 let selectedCode = null;
 const maps = new Map();
 let lodgingAnalysis = null;
 let tourismAnalysis = null;
+let gridCellCount = 0;
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -403,6 +407,117 @@ function buildMap(id, inputFeatures, ariaLabel) {
   resetMapView(id);
 }
 
+function gridPosition(cellId) {
+  const match = String(cellId).match(/^.{2}(\d{4})(\d{4})$/u);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+function upperThreshold(values) {
+  const positive = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
+  if (!positive.length) return Infinity;
+  return positive[Math.max(0, positive.length - Math.ceil(positive.length * 0.2))];
+}
+
+function buildGridMap() {
+  const cells = Object.entries(populationGridData.cells ?? {})
+    .map(([id, values]) => ({ id, values, position: gridPosition(id) }))
+    .filter((cell) => cell.position && Array.isArray(cell.values) && cell.values.length === 24)
+    .map((cell) => ({
+      ...cell,
+      x: cell.position[0],
+      y: cell.position[1],
+      night: cell.values[4],
+      day: cell.values[14],
+    }));
+  if (!cells.length) throw new Error('250m 격자 자료가 비어 있습니다.');
+
+  const nightThreshold = upperThreshold(cells.map((cell) => cell.night));
+  const dayThreshold = upperThreshold(cells.map((cell) => cell.day));
+  const topNight = new Set(cells.filter((cell) => cell.night > 0)
+    .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'))
+    .slice(0, Math.ceil(cells.filter((cell) => cell.night > 0).length * 0.2)).map((cell) => cell.id));
+  const topDay = new Set(cells.filter((cell) => cell.day > 0)
+    .sort((a, b) => b.day - a.day || a.id.localeCompare(b.id, 'ko'))
+    .slice(0, Math.ceil(cells.filter((cell) => cell.day > 0).length * 0.2)).map((cell) => cell.id));
+  const byPosition = new Map(cells.map((cell) => [cell.x + ',' + cell.y, cell]));
+  const cellSize = 25;
+  const neighborOffsets = [-cellSize, 0, cellSize].flatMap((dx) =>
+    [-cellSize, 0, cellSize].filter((dy) => dx !== 0 || dy !== 0).map((dy) => [dx, dy]));
+  const minX = Math.min(...cells.map((cell) => cell.x));
+  const maxX = Math.max(...cells.map((cell) => cell.x + cellSize));
+  const minY = Math.min(...cells.map((cell) => cell.y));
+  const maxY = Math.max(...cells.map((cell) => cell.y + cellSize));
+  const scale = Math.min(792 / (maxX - minX), 494 / (maxY - minY));
+  const left = (900 - (maxX - minX) * scale) / 2;
+  const top = (610 - (maxY - minY) * scale) / 2;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'seoul-grid-map');
+  svg.setAttribute('viewBox', '0 0 900 610');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('role', 'group');
+  svg.setAttribute('aria-label', '서울시 250m 격자별 숙박·관광 중심지 지도');
+
+  for (const cell of cells) {
+    const neighbors = neighborOffsets.map(([dx, dy]) => byPosition.get((cell.x + dx) + ',' + (cell.y + dy))).filter(Boolean);
+    const nightLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.night, 0) / neighbors.length : 0;
+    const dayLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.day, 0) / neighbors.length : 0;
+    const nightHigh = topNight.has(cell.id) && nightLag >= nightThreshold;
+    const dayHigh = topDay.has(cell.id) && dayLag >= dayThreshold;
+    const fill = nightHigh && dayHigh ? '#102949'
+      : nightHigh ? '#183b68'
+        : dayHigh ? '#426b9b'
+          : '#f5f8fc';
+    const shape = document.createElementNS(SVG_NS, 'rect');
+    shape.setAttribute('class', 'grid-cell');
+    shape.setAttribute('x', (left + (cell.x - minX) * scale).toFixed(2));
+    shape.setAttribute('y', (top + (maxY - cell.y - cellSize) * scale).toFixed(2));
+    shape.setAttribute('width', (cellSize * scale).toFixed(2));
+    shape.setAttribute('height', (cellSize * scale).toFixed(2));
+    shape.setAttribute('fill', fill);
+    shape.dataset.cell = cell.id;
+    const category = nightHigh && dayHigh ? '숙박·관광 중심지 중첩'
+      : nightHigh ? '숙박 중심지'
+        : dayHigh ? '관광 중심지'
+          : '상위 밀집지역 아님';
+    const title = document.createElementNS(SVG_NS, 'title');
+    title.textContent = cell.id + ' · ' + category + ' · 새벽 4시 ' + formatPeople(cell.night) + ' · 낮 2시 ' + formatPeople(cell.day);
+    shape.append(title);
+    svg.append(shape);
+  }
+  gridCellCount = cells.length;
+  gridMapElement.replaceChildren(svg);
+}
+
+function setGridMode(enabled) {
+  if (enabled && !populationGridData) {
+    gridToggle.setAttribute('aria-checked', 'false');
+    return;
+  }
+  mapElements.lisa.hidden = enabled;
+  gridMapElement.hidden = !enabled;
+  gridToggle.setAttribute('aria-checked', String(enabled));
+  document.querySelector('#cluster-map-label').textContent = enabled
+    ? '250m 격자별 숙박·관광 중심지'
+    : '행정동별 공간 군집';
+  document.querySelector('#cluster-dong-count').textContent = enabled
+    ? countFormat.format(gridCellCount) + '개 격자'
+    : countFormat.format(features.length) + '개 행정동';
+  document.querySelector('#cluster-average-label').textContent = enabled
+    ? populationGridData.days + '일 평균'
+    : '최근 7개 제공일 평균';
+  document.querySelector('#cluster-date').textContent = formatDate(
+    enabled ? populationGridData.latestDate : comparisonData?.latestDate,
+  );
+  document.querySelector('#cluster-map-method').textContent = enabled
+    ? '04시·14시 월평균 상위 20%와 인접 격자 평균'
+    : '행정동 경계 기반 국지 공간 군집 분석';
+  document.querySelector('#cluster-map-period').textContent = enabled
+    ? formatDate(populationGridData.fromDate) + '~' + formatDate(populationGridData.latestDate) + ' · ' + populationGridData.days + '일 평균'
+    : comparisonData?.dates?.length
+      ? formatDate(comparisonData.dates[0]) + '~' + formatDate(comparisonData.dates.at(-1)) + ' · ' + comparisonData.dates.length + '개 제공일 평균'
+      : '최근 7개 제공일 자료';
+}
+
 function updateSelection() {
   const featureIndex = features.findIndex((feature) => String(feature.properties.code) === selectedCode);
   const feature = features[featureIndex];
@@ -435,6 +550,20 @@ async function setClusterData() {
   applyClusterColors();
 }
 
+async function loadGridData() {
+  try {
+    const response = await fetch('data/population-grid.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
+    populationGridData = await response.json();
+    buildGridMap();
+    gridToggle.disabled = false;
+    setGridMode(false);
+  } catch (error) {
+    console.error(error);
+    gridToggle.disabled = true;
+  }
+}
+
 async function start() {
   const boundariesResponse = await fetch('data/boundaries.json');
   if (!boundariesResponse.ok) throw new Error('서울시 행정동 경계를 불러오지 못했습니다.');
@@ -459,8 +588,12 @@ async function start() {
 }
 
 document.querySelector('#cluster-map-reset').addEventListener('click', () => resetMapView('lisa'));
+gridToggle.addEventListener('click', () => setGridMode(gridToggle.getAttribute('aria-checked') !== 'true'));
+loadGridData();
 start().catch((error) => {
   console.error(error);
-  document.querySelector('#cluster-date').textContent = '자료 연결 실패';
-  document.querySelector('#cluster-map-period').textContent = '군집 분석 자료를 불러오지 못했습니다.';
+  if (!populationGridData) {
+    document.querySelector('#cluster-date').textContent = '자료 연결 실패';
+    document.querySelector('#cluster-map-period').textContent = '군집 분석 자료를 불러오지 못했습니다.';
+  }
 });

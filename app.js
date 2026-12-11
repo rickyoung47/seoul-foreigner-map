@@ -112,7 +112,7 @@ function togglePlayback() {
     slider.value = String(nextHour);
     render();
     if (nextHour >= 23) stop();
-  }, 900);
+  }, 450);
 }
 
 slider.addEventListener('input', () => { stop(); render(); });
