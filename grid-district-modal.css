@@ -28,6 +28,8 @@
 .grid-district-hover-tooltip--below::after{top:-6px;bottom:auto;border:0;border-top:1px solid #8da4bf;border-left:1px solid #8da4bf}
 .grid-district-hover-tooltip__cell{display:block;margin:0 0 7px;color:#14294b;font-size:11px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
 .grid-district-hover-tooltip__cell[hidden]{display:none!important}
+.grid-district-hover-tooltip__attractions{margin:0 0 7px;color:#92400e;font-size:10px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.grid-district-hover-tooltip__attractions[hidden]{display:none!important}
 .grid-district-hover-tooltip__empty{margin:0;color:#64748b;font-size:10px;line-height:1.5}
 .grid-district-hover-tooltip__districts{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
 .grid-district-hover-tooltip__districts li{display:block;padding:5px 7px;border-radius:5px;background:#f3f7fb}

@@ -157,16 +157,21 @@ function buildDensityMap(rows, svg, layout, fragment) {
 function buildActivationMap(rows, svg, layout, fragment) {
   const values = rows.map((row) => ({ ...row, density: selectedCounts(row).total }));
   const nightAverage = mean(values.map((row) => row.night));
-  const densityAverage = mean(values.map((row) => row.density));
+  const selectedLodgingTotal = values.reduce((sum, row) => sum + row.density, 0);
+  const densityAverage = values.length ? selectedLodgingTotal / values.length : 0;
   const tourismAverage = mean(values.map((row) => row.tourism));
   const cityHomestayAverage = mean(values.map((row) => row.cityHomestay));
   const generalLodgingAverage = mean(values.map((row) => row.generalLodging));
   const hanokAverage = mean(values.map((row) => row.hanok));
   const nightRanks = percentileRanks(values, 'night');
   const densityRanks = percentileRanks(values, 'density');
-  const activeCount = values.filter((row) => row.night > nightAverage && row.density > densityAverage).length;
+  const activeCount = values.filter((row) => {
+    const selectedLodgingAboveAverage = row.density > densityAverage;
+    return row.night > nightAverage && selectedLodgingAboveAverage;
+  }).length;
   for (const row of values) {
-    const active = row.night > nightAverage && row.density > densityAverage;
+    const selectedLodgingAboveAverage = row.density > densityAverage;
+    const active = row.night > nightAverage && selectedLodgingAboveAverage;
     const count = selectedCounts(row);
     const relativeLevel = Math.sqrt((nightRanks.get(row.id) || 0) * (densityRanks.get(row.id) || 0));
     const shape = document.createElementNS(svg.namespaceURI, 'rect');
@@ -190,7 +195,7 @@ function buildActivationMap(rows, svg, layout, fragment) {
     '한옥체험업 ' + valueFormat.format(hanokAverage) + '곳',
   ].join(' · ');
   document.querySelector('#lodging-map-unit').textContent =
-    numberFormat.format(activeCount) + '개 격자에서 야간인구와 선택 숙박업 밀도 평균을 모두 초과합니다.';
+    numberFormat.format(activeCount) + '개 격자에서 야간인구와 선택 업종 합계 평균을 모두 초과합니다.';
   document.querySelector('#lodging-map-note').textContent =
     '파랑이 진할수록 두 지표의 상대 수준이 높습니다.';
 }
@@ -227,7 +232,7 @@ function setView(view) {
   mapElement.setAttribute('aria-labelledby', tab.id);
   mapElement.setAttribute('aria-label', view === 'density'
     ? '선택한 숙박업종을 합산한 서울시 격자별 업소 밀도 지도'
-    : '야간인구와 숙박업 밀도가 모두 전체 격자 평균을 넘는 250m 격자 지도');
+    : '야간인구와 선택 업종 합계가 각각 전체 격자 평균을 넘는 250m 격자 지도');
   for (const tab of document.querySelectorAll('[data-lodging-view]')) {
     tab.setAttribute('aria-selected', String(tab.dataset.lodgingView === view));
   }

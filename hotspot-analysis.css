@@ -12,13 +12,12 @@
 .hotspot-regions [hidden]{display:none!important}
 .hotspot-region-list li{display:block;padding:0;border:0;background:none;counter-increment:none}
 .hotspot-region-list li::before{content:none}
-.hotspot-region-button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
+.hotspot-region-button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
 .hotspot-region-button:hover,.hotspot-region-button[aria-pressed=true]{border-color:#7ea0cc;background:#edf4fc;box-shadow:0 3px 12px #183b6815}
 .hotspot-region-button:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
 .hotspot-region-name{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px}
 .hotspot-region-name strong{overflow:visible;color:#183b68;font-size:10px;line-height:1.45;text-overflow:clip;white-space:normal}
 .hotspot-region-attractions{color:#475569;font-size:9px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
-.hotspot-region-rank{color:#7c8ba0;font:500 9px 'DM Mono',monospace}
 .hotspot-region-button .hotspot-region-grid-count{color:#64748b;font-size:9px;white-space:nowrap}
 .cluster-popular-switch{gap:5px;padding:3px 7px;font-size:8px;letter-spacing:0}
 .cluster-popular-switch[aria-checked=true]{border-color:#111827;background:#f1f5f9;color:#111827}
@@ -29,5 +28,5 @@
 .cluster-page .popular-attraction-star{stroke:#fff;stroke-width:.65;filter:drop-shadow(0 0 .35px #fff)}
 .cluster-page .grid-cell--region-muted{opacity:.16}
 .cluster-page .grid-cell--region-highlight{stroke:#f59e0b;stroke-width:1.4;filter:brightness(1.16)}
-@media(max-width:700px){.hotspot-region-button{padding:8px}.hotspot-region-rank{font-size:8px}.hotspot-region-name strong{font-size:9px}.hotspot-region-attractions{font-size:8px}.cluster-popular-switch{gap:4px;padding:3px 5px;font-size:7px}}
+@media(max-width:700px){.hotspot-region-button{grid-template-columns:minmax(0,1fr) auto;padding:8px}.hotspot-region-name strong{font-size:9px}.hotspot-region-attractions{font-size:8px}.cluster-popular-switch{gap:4px;padding:3px 5px;font-size:7px}}
 @media(max-width:700px){.hotspot-regions{margin-top:12px;padding:13px 11px 14px;border-radius:12px}.hotspot-regions__header h2{font-size:12px}.hotspot-regions__header p{font-size:8px}.hotspot-region-list{grid-template-columns:1fr;gap:6px}.hotspot-region-list li{grid-template-columns:24px minmax(0,1fr) auto;padding:8px}.hotspot-region-list strong,.hotspot-region-list span{font-size:9px}}

@@ -11,6 +11,9 @@ let showPopularAttractions = false;
 let gridCellCount = 0;
 let gridMapSvg = null;
 let gridMapGeometry = null;
+let activeRegionIds = null;
+let originalRegionViewBox = null;
+let activeRegionButton = null;
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -73,6 +76,12 @@ function buildGridMap() {
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 250m 격자별 숙박·관광 중심지 지도');
   gridMapSvg = svg;
+  const attractionsByGrid = new Map();
+  for (const attraction of popularAttractions) {
+    const entries = attractionsByGrid.get(attraction.gridId) ?? [];
+    entries.push(attraction);
+    attractionsByGrid.set(attraction.gridId, entries);
+  }
 
   for (const cell of cells) {
     const neighbors = neighborOffsets.map(([dx, dy]) => byPosition.get((cell.x + dx) + ',' + (cell.y + dy))).filter(Boolean);
@@ -96,6 +105,12 @@ function buildGridMap() {
     shape.setAttribute('height', (CELL_SIZE * scale).toFixed(2));
     shape.setAttribute('fill', fill);
     shape.dataset.cell = cell.id;
+    const includedAttractions = attractionsByGrid.get(cell.id);
+    if (includedAttractions?.length) {
+      shape.dataset.popularAttractions = JSON.stringify(includedAttractions
+        .sort((a, b) => a.rank - b.rank)
+        .map((attraction) => `${attraction.rank}위 ${attraction.name}`));
+    }
     const title = document.createElementNS(SVG_NS, 'title');
     const metric = '야간인구 ' + formatPeople(cell.night) + ' · 주간인구 ' + formatPeople(cell.day);
     shape.dataset.popupMetric = metric;
@@ -181,6 +196,7 @@ function updatePopularAttractionMarkers() {
       star.setAttribute('points', createStarPath(centerX, centerY, radius));
       star.dataset.cell = attraction.gridId;
       star.dataset.popupMetric = baseCellShapes.get(attraction.gridId)?.dataset.popupMetric || `인기관광지 ${attraction.rank}위 ${attraction.name}`;
+      star.dataset.popularAttractions = JSON.stringify([`${attraction.rank}위 ${attraction.name}`]);
       star.setAttribute('fill', '#050505');
       star.setAttribute('stroke', '#fff');
       star.setAttribute('stroke-width', '.65');
@@ -212,7 +228,9 @@ function updateGridLabels() {
 function renderHotspotRegions(analysis) {
   const list = document.querySelector('#hotspot-region-list');
   const empty = document.querySelector('#hotspot-region-empty');
-  const regions = Array.isArray(analysis.regions) ? analysis.regions : [];
+  const regions = Array.isArray(analysis.regions)
+    ? [...analysis.regions].sort((a, b) => Number(a.rank) - Number(b.rank))
+    : [];
   list.replaceChildren();
   document.querySelector('#hotspot-region-count').textContent = countFormat.format(regions.length) + '개 구역';
   document.querySelector('#hotspot-region-note').textContent =
@@ -225,9 +243,6 @@ function renderHotspotRegions(analysis) {
     button.type = 'button';
     button.className = 'hotspot-region-button';
     button.setAttribute('aria-pressed', 'false');
-    const rank = document.createElement('span');
-    rank.className = 'hotspot-region-rank';
-    rank.textContent = String(region.rank).padStart(2, '0');
     const regionName = document.createElement('span');
     regionName.className = 'hotspot-region-name';
     const name = document.createElement('strong');
@@ -249,8 +264,8 @@ function renderHotspotRegions(analysis) {
     const attractionLabel = includedAttractions.length
       ? ', 인기관광지 ' + includedAttractions.map((attraction) => attraction.name).join(', ')
       : '';
-    button.setAttribute('aria-label', String(region.rank) + '위 ' + name.textContent + attractionLabel + ', ' + details.textContent + ' 지도에서 보기');
-    button.append(rank, regionName, details);
+    button.setAttribute('aria-label', name.textContent + attractionLabel + ', ' + details.textContent + ' 지도에서 보기');
+    button.append(regionName, details);
     button.addEventListener('click', () => focusRegion(region, button));
     item.append(button);
     list.append(item);
@@ -261,8 +276,12 @@ function focusRegion(region, selectedButton) {
   if (!gridMapSvg) return;
   const ids = new Set(Array.isArray(region.gridIds) ? region.gridIds : []);
   const shapes = [...gridMapSvg.querySelectorAll('.grid-cell')];
-  const regionShapes = shapes.filter((shape) => ids.has(shape.dataset.cell));
+  const regionShapes = shapes.filter((shape) => shape.localName === 'rect' && ids.has(shape.dataset.cell));
   if (!regionShapes.length) return;
+
+  if (!activeRegionIds) originalRegionViewBox = gridMapSvg.getAttribute('viewBox');
+  activeRegionIds = ids;
+  activeRegionButton = selectedButton;
 
   for (const shape of shapes) {
     const selected = ids.has(shape.dataset.cell);
@@ -298,11 +317,41 @@ function focusRegion(region, selectedButton) {
   const height = width / aspect;
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerY = (bounds.minY + bounds.maxY) / 2;
-  const x = Math.max(0, Math.min(baseWidth - width, centerX - width / 2));
-  const y = Math.max(0, Math.min(baseHeight - height, centerY - height / 2));
+  const x = centerX - width / 2;
+  const y = centerY - height / 2;
   gridMapSvg.setAttribute('viewBox', [x, y, width, height].join(' '));
   document.querySelector('.cluster-map-wrap')?.dispatchEvent(new Event('mapviewchange'));
 }
+
+function clearRegionFocus({ returnFocus = false } = {}) {
+  if (!gridMapSvg || !activeRegionIds) return;
+  const returnTarget = activeRegionButton;
+  gridMapSvg.querySelectorAll('.grid-cell').forEach((shape) => {
+    shape.classList.remove('grid-cell--region-highlight', 'grid-cell--region-muted');
+  });
+  document.querySelectorAll('.hotspot-region-button').forEach((button) => button.setAttribute('aria-pressed', 'false'));
+  if (originalRegionViewBox) gridMapSvg.setAttribute('viewBox', originalRegionViewBox);
+  activeRegionIds = null;
+  originalRegionViewBox = null;
+  activeRegionButton = null;
+  document.querySelector('.cluster-map-wrap')?.dispatchEvent(new Event('mapviewchange'));
+  if (returnFocus && returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', (event) => {
+  if (!activeRegionIds) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('.hotspot-region-button')) return;
+  const clickedCell = target?.closest('.grid-cell');
+  if (clickedCell && activeRegionIds.has(clickedCell.dataset.cell)) return;
+  clearRegionFocus();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !activeRegionIds) return;
+  event.preventDefault();
+  clearRegionFocus({ returnFocus: true });
+});
 
 async function start() {
   try {

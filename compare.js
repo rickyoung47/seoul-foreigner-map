@@ -96,9 +96,9 @@ function updateGridColors() {
     return metrics ? { code, ...metrics } : null;
   }).filter(Boolean);
   const sleeping = rows.filter((item) => Number.isFinite(item.ratio) && item.ratio < 1)
-    .sort((a, b) => a.ratio - b.ratio || a.code.localeCompare(b.code, 'ko'));
+    .sort((a, b) => b.daytimeAverage - a.daytimeAverage || a.code.localeCompare(b.code, 'ko'));
   const touring = rows.filter((item) => item.ratio === Infinity || (Number.isFinite(item.ratio) && item.ratio > 1))
-    .sort((a, b) => (a.ratio === Infinity ? -1 : b.ratio === Infinity ? 1 : b.ratio - a.ratio) || a.code.localeCompare(b.code, 'ko'));
+    .sort((a, b) => b.dawnAverage - a.dawnAverage || a.code.localeCompare(b.code, 'ko'));
   const sleepingRanks = new Map(sleeping.map((item, index) => [item.code, index]));
   const touringRanks = new Map(touring.map((item, index) => [item.code, index]));
 
@@ -129,7 +129,7 @@ function updateGridLabels() {
   document.querySelector('#comparison-dong-count').textContent = countFormat.format(cells) + '개 격자';
   document.querySelector('#comparison-average-label').textContent = populationGridData.days + '일 평균';
   document.querySelector('#comparison-date').textContent = formatDate(populationGridData.latestDate);
-  document.querySelector('#comparison-mode-note').textContent = '04시와 14시 월평균 비교 · 진할수록 분류 내 비중이 큽니다';
+  document.querySelector('#comparison-mode-note').textContent = '숙박 위주: 주간인구가 많을수록 진하게 · 관광 위주: 야간인구가 많을수록 진하게';
   document.querySelector('#comparison-period').textContent =
     formatDate(populationGridData.fromDate) + '~' + formatDate(populationGridData.latestDate) + ' · ' + populationGridData.days + '일 평균';
 }

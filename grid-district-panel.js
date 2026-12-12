@@ -48,6 +48,7 @@ districtHoverTooltip.setAttribute('role', 'tooltip');
 districtHoverTooltip.hidden = true;
 districtHoverTooltip.innerHTML = `
   <strong class="grid-district-hover-tooltip__cell"></strong>
+  <p class="grid-district-hover-tooltip__attractions" hidden></p>
   <p class="grid-district-hover-tooltip__empty" hidden></p>
   <ul class="grid-district-hover-tooltip__districts"></ul>`;
 document.body.append(districtHoverTooltip);
@@ -187,10 +188,21 @@ async function showDistrictHoverTooltip(shape) {
   const lookupVersion = ++hoverLookupVersion;
   const cellId = shape.dataset.cell;
   const cellLabel = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__cell');
+  const attractionsLabel = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__attractions');
   const empty = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__empty');
   const districtList = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__districts');
   cellLabel.textContent = shape.dataset.popupMetric || '';
   cellLabel.hidden = !cellLabel.textContent;
+  let popularAttractions = [];
+  try {
+    popularAttractions = JSON.parse(shape.dataset.popularAttractions || '[]');
+  } catch {
+    popularAttractions = [];
+  }
+  attractionsLabel.textContent = popularAttractions.length
+    ? '인기관광지 · ' + popularAttractions.join(' · ')
+    : '';
+  attractionsLabel.hidden = !popularAttractions.length;
   empty.hidden = false;
   empty.textContent = '행정동 정보를 불러오는 중입니다.';
   districtList.replaceChildren();
