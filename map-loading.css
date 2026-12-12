@@ -1,0 +1,11 @@
+.map-card .map-wrap{position:relative}
+.map-loading-overlay{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgb(17 17 21 / 82%);backdrop-filter:blur(1px);pointer-events:none}
+.map-loading-overlay[hidden]{display:none!important}
+.map-loading-indicator{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #ffffff20;border-radius:11px;background:#17161c;box-shadow:0 10px 30px #0005}
+.map-loading-pixels{display:grid;grid-template-columns:repeat(3,4px);gap:1.5px}
+.map-loading-pixels i{width:4px;height:4px;border-radius:1px;background:#e8e2f2;opacity:.15;animation:map-pixel-on 650ms ease-in-out infinite}
+.map-loading-label{color:transparent;background-image:linear-gradient(90deg,#8f8b98 35%,#f4f1f7 50%,#8f8b98 65%);background-size:200% 100%;background-clip:text;-webkit-background-clip:text;font-size:12px;font-weight:600;white-space:nowrap;animation:map-shimmer-text 1.4s linear infinite}
+.map-loading-elapsed{color:#918c9a;font:400 11px 'DM Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes map-pixel-on{0%,100%{opacity:.12}50%{opacity:1}}
+@keyframes map-shimmer-text{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.map-loading-pixels i{animation:none;opacity:.16}.map-loading-label{animation:none;background:none;color:#d2cfda;-webkit-text-fill-color:#d2cfda}.map-loading-elapsed{animation:none}}

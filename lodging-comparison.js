@@ -155,6 +155,9 @@ function buildActivationMap(rows, svg, layout, fragment) {
   const values = rows.map((row) => ({ ...row, density: selectedCounts(row).total }));
   const nightMedian = median(values.map((row) => row.night));
   const densityMedian = median(values.map((row) => row.density));
+  const tourismMedian = median(values.map((row) => row.tourism));
+  const cityHomestayMedian = median(values.map((row) => row.cityHomestay));
+  const generalLodgingMedian = median(values.map((row) => row.generalLodging));
   const nightRanks = percentileRanks(values, 'night');
   const densityRanks = percentileRanks(values, 'density');
   const activeCount = values.filter((row) => row.night > nightMedian && row.density > densityMedian).length;
@@ -173,11 +176,15 @@ function buildActivationMap(rows, svg, layout, fragment) {
     shape.append(title);
     fragment.append(shape);
   }
-  const selectedNames = selectedTypeNames();
-  const densityName = selectedNames.length ? selectedNames.join('·') + ' 밀도' : '선택 숙박업 밀도';
-  document.querySelector('#lodging-map-unit').textContent = '야간인구 중앙값 ' + valueFormat.format(nightMedian) + '명 · ' + densityName + ' 중앙값 '
-    + numberFormat.format(densityMedian) + '곳';
-  document.querySelector('#lodging-map-note').textContent = numberFormat.format(activeCount) + '개 격자에서 두 지표가 모두 중앙값을 초과합니다. 상대 수준이 높을수록 파랑이 진합니다.';
+  document.querySelector('#lodging-night-median').textContent = valueFormat.format(nightMedian);
+  document.querySelector('#lodging-selected-median').textContent = numberFormat.format(densityMedian);
+  document.querySelector('#lodging-tourism-median').textContent = numberFormat.format(tourismMedian);
+  document.querySelector('#lodging-homestay-median').textContent = numberFormat.format(cityHomestayMedian);
+  document.querySelector('#lodging-general-median').textContent = numberFormat.format(generalLodgingMedian);
+  document.querySelector('#lodging-map-unit').textContent =
+    numberFormat.format(activeCount) + '개 격자에서 두 지표가 모두 중앙값을 초과합니다.';
+  document.querySelector('#lodging-map-note').textContent =
+    '파랑이 진할수록 두 지표의 상대 수준이 높습니다.';
 }
 
 function updateMap() {
@@ -202,6 +209,7 @@ function updateMap() {
   document.querySelector('#lodging-status').textContent = formatDate(accommodationData.generatedAt) + ' 기준';
   document.querySelector('#lodging-density-legend').hidden = currentView !== 'density';
   document.querySelector('#lodging-activation-legend').hidden = currentView !== 'night';
+  document.querySelector('#lodging-median-summary').hidden = currentView !== 'night';
   mapWrap?.dispatchEvent(new Event('mapviewchange'));
 }
 

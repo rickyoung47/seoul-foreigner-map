@@ -8,7 +8,15 @@
 .lodging-comparison-controls .grid-category-controls{flex-wrap:wrap}
 .lodging-comparison-controls .grid-view-switch--general[aria-checked=true]{border-color:#0f766e;background:#e8f5f2;color:#115e59}
 .lodging-comparison-controls .grid-view-switch--general[aria-checked=true] .grid-view-switch__track{background:#0f766e}
+.lodging-median-summary{width:min(100%,1050px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:9px;padding:0}
+.lodging-median-summary[hidden]{display:none!important}
+.lodging-median-summary>div{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 5px;padding:6px 8px;border:1px solid #393640;border-radius:7px;background:#19181d}
+.lodging-median-summary span{grid-column:1/-1;color:#918c9a;font-size:8px;line-height:1.35}
+.lodging-median-summary strong{color:#f0edf5;font:600 11px 'DM Mono',monospace;font-variant-numeric:tabular-nums}
+.lodging-median-summary small{color:#a7a4b0;font-size:8px}
 .lodging-comparison-page .map-card{height:min(64vh,680px);min-height:400px}
 .lodging-comparison-page .map-card .map-wrap{min-height:260px}
 .lodging-comparison-page .map-card .map-wrap svg{max-width:none}
 @media(max-width:760px){.lodging-comparison-meta{align-items:flex-start;flex-direction:column;gap:8px;padding:9px 10px}.lodging-map-tabs{width:100%;justify-content:center}.lodging-map-tabs button{flex:1;padding:6px 5px;font-size:8px}.lodging-comparison-controls{width:100%;justify-content:center;gap:6px}.lodging-comparison-controls>span{display:none}.lodging-comparison-controls .grid-category-controls{width:100%;justify-content:center;gap:5px}.lodging-comparison-controls .grid-view-switch{font-size:7px}.lodging-comparison-page .map-card{height:65vh;min-height:400px}.lodging-comparison-page .map-card .map-wrap{min-height:230px}}
+@media(max-width:760px){.lodging-median-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 10px 7px}.lodging-median-summary>div{padding:5px 6px}.lodging-median-summary strong{font-size:10px}}
+@media(max-width:430px){.lodging-median-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.lodging-median-summary span{font-size:7px}}
