@@ -105,9 +105,11 @@ function renderCorrelationMap(target, population, densityData) {
     shape.setAttribute('fill', isHighHigh ? activeColor(relativeLevel) : '#f3f4f6');
     shape.dataset.cell = row.id;
     const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = row.id + ' · ' + (isHighHigh ? '두 지표 모두 중앙값 초과' : '두 지표 모두 중앙값 초과 아님')
-      + ' · 새벽 4시 생활인구 ' + correlationNumberFormat.format(row.night) + '명'
+    const metric = '야간인구 ' + correlationNumberFormat.format(row.night) + '명'
       + ' · ' + densityName + ' ' + correlationNumberFormat.format(row.density) + '곳';
+    shape.dataset.popupMetric = metric;
+    shape.setAttribute('aria-label', metric);
+    title.textContent = metric;
     shape.append(title);
     fragment.append(shape);
   }

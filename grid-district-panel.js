@@ -151,6 +151,21 @@ function removeHoverTooltipDescription(shape) {
   else shape.removeAttribute('aria-describedby');
 }
 
+function districtName(district) {
+  return Array.isArray(district) ? district[0] : district.name;
+}
+
+function districtShare(district) {
+  const value = Array.isArray(district) ? district[1] : district.sharePercent;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
+function orderedDistricts(districts) {
+  return [...districts].sort((a, b) => districtShare(b) - districtShare(a)
+    || String(districtName(a) || '').localeCompare(String(districtName(b) || ''), 'ko'));
+}
+
 function hideDistrictHoverTooltip(shape = null) {
   if (shape && hoveredShape !== shape) return;
   removeHoverTooltipDescription(hoveredShape);
@@ -174,7 +189,8 @@ async function showDistrictHoverTooltip(shape) {
   const cellLabel = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__cell');
   const empty = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__empty');
   const districtList = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__districts');
-  cellLabel.textContent = `250m 격자 · ${cellId}`;
+  cellLabel.textContent = shape.dataset.popupMetric || '';
+  cellLabel.hidden = !cellLabel.textContent;
   empty.hidden = false;
   empty.textContent = '행정동 정보를 불러오는 중입니다.';
   districtList.replaceChildren();
@@ -197,15 +213,12 @@ async function showDistrictHoverTooltip(shape) {
     return;
   }
 
-  for (const district of districts) {
-    const nameText = Array.isArray(district) ? district[0] : district.name;
-    const sharePercent = Array.isArray(district) ? district[1] : district.sharePercent;
+  for (const district of orderedDistricts(districts)) {
+    const nameText = districtName(district);
     const row = document.createElement('li');
     const name = document.createElement('strong');
-    const detail = document.createElement('small');
     name.textContent = nameText || '행정동 정보 없음';
-    detail.textContent = `${sharePercent ?? '—'}%`;
-    row.append(name, detail);
+    row.append(name);
     districtList.append(row);
   }
   empty.hidden = true;
@@ -244,11 +257,11 @@ async function showGridDistrictPopup(shape, mapWrap) {
   isDistrictModalOpen = true;
   const lookupVersion = ++districtLookupVersion;
 
-  const title = shape.querySelector('title')?.textContent || shape.getAttribute('aria-label') || '';
-  const metric = String(title).split(' · ').slice(1).join(' · ');
   districtPopup.dataset.cell = cellId;
-  districtPopup.querySelector('.grid-district-popup__cell').textContent = cellId;
-  districtPopup.querySelector('.grid-district-popup__metric').textContent = metric || '이 지도에 표시된 자료';
+  const metric = shape.dataset.popupMetric || '';
+  const metricElement = districtPopup.querySelector('.grid-district-popup__metric');
+  metricElement.textContent = metric;
+  metricElement.hidden = !metric;
   const empty = districtPopup.querySelector('.grid-district-popup__empty');
   const districtList = districtPopup.querySelector('.grid-district-popup__districts');
   empty.hidden = false;
@@ -273,15 +286,12 @@ async function showGridDistrictPopup(shape, mapWrap) {
     return;
   }
 
-  for (const district of districts) {
-    const nameText = Array.isArray(district) ? district[0] : district.name;
-    const sharePercent = Array.isArray(district) ? district[1] : district.sharePercent;
+  for (const district of orderedDistricts(districts)) {
+    const nameText = districtName(district);
     const row = document.createElement('li');
     const name = document.createElement('strong');
-    const detail = document.createElement('small');
     name.textContent = nameText || '행정동 정보 없음';
-    detail.textContent = `${sharePercent ?? '—'}% 격자 면적`;
-    row.append(name, detail);
+    row.append(name);
     districtList.append(row);
   }
   empty.hidden = true;

@@ -10,4 +10,14 @@
 .hotspot-region-list span{color:#64748b;font-size:9px;white-space:nowrap}
 .hotspot-regions__empty{margin:8px 0 0;color:#64748b;font-size:10px}
 .hotspot-regions [hidden]{display:none!important}
+.hotspot-region-list li{display:block;padding:0;border:0;background:none;counter-increment:none}
+.hotspot-region-list li::before{content:none}
+.hotspot-region-button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
+.hotspot-region-button:hover,.hotspot-region-button[aria-pressed=true]{border-color:#7ea0cc;background:#edf4fc;box-shadow:0 3px 12px #183b6815}
+.hotspot-region-button:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.hotspot-region-rank{color:#7c8ba0;font:500 9px 'DM Mono',monospace}
+.hotspot-region-button .hotspot-region-grid-count{color:#64748b;font-size:9px;white-space:nowrap}
+.cluster-page .grid-cell--region-muted{opacity:.16}
+.cluster-page .grid-cell--region-highlight{stroke:#f59e0b;stroke-width:1.4;filter:brightness(1.16)}
+@media(max-width:700px){.hotspot-region-button{padding:8px}.hotspot-region-rank{font-size:8px}}
 @media(max-width:700px){.hotspot-regions{margin-top:12px;padding:13px 11px 14px;border-radius:12px}.hotspot-regions__header h2{font-size:12px}.hotspot-regions__header p{font-size:8px}.hotspot-region-list{grid-template-columns:1fr;gap:6px}.hotspot-region-list li{grid-template-columns:24px minmax(0,1fr) auto;padding:8px}.hotspot-region-list strong,.hotspot-region-list span{font-size:9px}}

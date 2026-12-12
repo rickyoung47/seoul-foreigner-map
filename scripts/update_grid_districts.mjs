@@ -135,16 +135,18 @@ function parseGridPosition(id) {
 }
 
 async function main() {
-  const [boundaries, population, lodging, homestay] = await Promise.all([
+  const [boundaries, population, lodging, homestay, generalLodging] = await Promise.all([
     readJson('../data/boundaries.json'),
     readJson('../data/population-grid.json'),
     readJson('../data/lodging-grid.json'),
     readJson('../data/homestay-grid.json'),
+    readJson('../data/general-lodging-grid.json'),
   ]);
   const ids = new Set([
     ...Object.keys(population.cells || {}),
     ...Object.keys(lodging.cells || {}),
     ...Object.keys(homestay.cells || {}),
+    ...Object.keys(generalLodging.cells || {}),
   ]);
   const densityByGrid = Object.fromEntries([...ids].sort((a, b) => a.localeCompare(b, 'ko'))
     .map((id) => [id, Number(lodging.cells?.[id]) || 0]));

@@ -86,7 +86,11 @@ function render() {
   for (const shape of map.querySelectorAll('.grid-cell')) {
     const value = populationData.cells[shape.dataset.cell]?.[hour];
     shape.setAttribute('fill', colorFor(value, min, max));
-    shape.querySelector('title').textContent = `${shape.dataset.cell} · ${Number.isFinite(value) ? `평균 ${numberFormat.format(value)}명` : '자료 없음'}`;
+    const period = hour <= 8 || hour >= 19 ? '야간인구' : '주간인구';
+    const metric = period + ' ' + (Number.isFinite(value) ? numberFormat.format(value) + '명' : '자료 없음');
+    shape.dataset.popupMetric = metric;
+    shape.setAttribute('aria-label', metric);
+    shape.querySelector('title').textContent = metric;
   }
 }
 

@@ -66,7 +66,10 @@ function buildMap(populationData, homestayData) {
     shape.setAttribute('fill', fillForCount(value, maxValue));
     shape.dataset.cell = cell.id;
     const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = cell.id + ' · 영업 중 업소 ' + formatCount.format(value) + '곳';
+    const metric = '도시민박업 ' + formatCount.format(value) + '곳';
+    shape.dataset.popupMetric = metric;
+    shape.setAttribute('aria-label', metric);
+    title.textContent = metric;
     shape.append(title);
     svg.append(shape);
   }

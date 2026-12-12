@@ -8,6 +8,7 @@ let populationData = null;
 let accommodationData = null;
 let showTourism = true;
 let showCityHomestay = true;
+let showGeneralLodging = true;
 let currentView = 'density';
 
 function parseGridPosition(cellId) {
@@ -47,7 +48,16 @@ function percentileRanks(rows, property) {
 function selectedCounts(row) {
   const tourism = showTourism ? row.tourism : 0;
   const cityHomestay = showCityHomestay ? row.cityHomestay : 0;
-  return { tourism, cityHomestay, total: tourism + cityHomestay };
+  const generalLodging = showGeneralLodging ? row.generalLodging : 0;
+  return { tourism, cityHomestay, generalLodging, total: tourism + cityHomestay + generalLodging };
+}
+
+function selectedTypeNames() {
+  return [
+    showTourism ? '관광숙박업' : null,
+    showCityHomestay ? '도시민박업' : null,
+    showGeneralLodging ? '일반 및 생활 숙박업' : null,
+  ].filter(Boolean);
 }
 
 function densityFill(value, maximum) {
@@ -81,6 +91,7 @@ function allRows() {
       night: Array.isArray(values) && Number.isFinite(Number(values[4])) ? Number(values[4]) : 0,
       tourism: Number(accommodation.tourism) || 0,
       cityHomestay: Number(accommodation.cityHomestay) || 0,
+      generalLodging: Number(accommodation.generalLodging) || 0,
     };
   }).filter(Boolean);
 }
@@ -98,9 +109,13 @@ function metricTitle(row, count) {
   const types = [];
   if (showTourism) types.push('관광숙박업 ' + numberFormat.format(count.tourism) + '곳');
   if (showCityHomestay) types.push('도시민박업 ' + numberFormat.format(count.cityHomestay) + '곳');
-  const lodging = types.length ? types.join(' · ') + ' · 합계 ' + numberFormat.format(count.total) + '곳' : '업종 선택 없음';
-  if (currentView === 'density') return row.id + ' · ' + lodging;
-  return row.id + ' · ' + lodging + ' · 새벽 4시 야간인구 ' + valueFormat.format(row.night) + '명';
+  if (showGeneralLodging) types.push('일반 및 생활 숙박업 ' + numberFormat.format(count.generalLodging) + '곳');
+  if (currentView === 'night') types.push('야간인구 ' + valueFormat.format(row.night) + '명');
+  if (!types.length) return '';
+  if (currentView === 'density' && selectedTypeNames().length > 1) {
+    types.push('합계 ' + numberFormat.format(count.total) + '곳');
+  }
+  return types.join(' · ');
 }
 
 function setCellGeometry(shape, row, layout) {
@@ -117,18 +132,21 @@ function buildDensityMap(rows, svg, layout, fragment) {
     const count = counts[index];
     const shape = document.createElementNS(svg.namespaceURI, 'rect');
     shape.setAttribute('class', 'grid-cell');
-    shape.setAttribute('fill', showTourism || showCityHomestay ? densityFill(count.total, maximum) : '#f3f4f6');
+    const anyTypeSelected = showTourism || showCityHomestay || showGeneralLodging;
+    shape.setAttribute('fill', anyTypeSelected ? densityFill(count.total, maximum) : '#f3f4f6');
     shape.dataset.cell = row.id;
     setCellGeometry(shape, row, layout);
     const title = document.createElementNS(svg.namespaceURI, 'title');
     title.textContent = metricTitle(row, count);
+    shape.dataset.popupMetric = title.textContent;
     shape.append(title);
     fragment.append(shape);
   });
-  document.querySelector('#lodging-map-unit').textContent = showTourism || showCityHomestay
+  const anyTypeSelected = showTourism || showCityHomestay || showGeneralLodging;
+  document.querySelector('#lodging-map-unit').textContent = anyTypeSelected
     ? '선택한 업종 합계 ' + numberFormat.format(counts.reduce((sum, item) => sum + item.total, 0)) + '곳 · 한 변 250m'
     : '표시된 업종 없음 · 한 변 250m 격자';
-  document.querySelector('#lodging-map-note').textContent = showTourism || showCityHomestay
+  document.querySelector('#lodging-map-note').textContent = anyTypeSelected
     ? '더 진한 파랑일수록 격자별 숙박업소가 많습니다.'
     : '업종 스위치를 켜면 격자별 숙박업 밀도를 표시합니다.';
 }
@@ -150,13 +168,13 @@ function buildActivationMap(rows, svg, layout, fragment) {
     shape.dataset.cell = row.id;
     setCellGeometry(shape, row, layout);
     const title = document.createElementNS(svg.namespaceURI, 'title');
-    title.textContent = metricTitle(row, count) + ' · ' + (active ? '야간인구와 업소 밀도 모두 중앙값 초과' : '두 지표 모두 중앙값 초과 아님');
+    title.textContent = metricTitle(row, count);
+    shape.dataset.popupMetric = title.textContent;
     shape.append(title);
     fragment.append(shape);
   }
-  const densityName = showTourism && showCityHomestay ? '합산 숙박업 밀도'
-    : showTourism ? '관광숙박업 밀도'
-      : showCityHomestay ? '도시민박업 밀도' : '숙박업 밀도';
+  const selectedNames = selectedTypeNames();
+  const densityName = selectedNames.length ? selectedNames.join('·') + ' 밀도' : '선택 숙박업 밀도';
   document.querySelector('#lodging-map-unit').textContent = '야간인구 중앙값 ' + valueFormat.format(nightMedian) + '명 · ' + densityName + ' 중앙값 '
     + numberFormat.format(densityMedian) + '곳';
   document.querySelector('#lodging-map-note').textContent = numberFormat.format(activeCount) + '개 격자에서 두 지표가 모두 중앙값을 초과합니다. 상대 수준이 높을수록 파랑이 진합니다.';
@@ -173,7 +191,7 @@ function updateMap() {
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', currentView === 'density'
-    ? '관광숙박업과 도시민박업의 250m 격자별 숙박업 밀도 지도'
+    ? '관광숙박업, 도시민박업, 일반 및 생활 숙박업의 격자별 밀도 지도'
     : '야간인구와 숙박업 밀도가 모두 중앙값을 넘는 250m 격자 지도');
   const fragment = document.createDocumentFragment();
   if (currentView === 'density') buildDensityMap(rows, svg, layout, fragment);
@@ -192,7 +210,7 @@ function setView(view) {
   const tab = document.querySelector(view === 'density' ? '#lodging-density-tab' : '#lodging-night-tab');
   mapElement.setAttribute('aria-labelledby', tab.id);
   mapElement.setAttribute('aria-label', view === 'density'
-    ? '관광숙박업과 도시민박업을 합한 서울시 250m 격자별 업소 밀도 지도'
+    ? '선택한 숙박업종을 합산한 서울시 격자별 업소 밀도 지도'
     : '야간인구와 숙박업 밀도가 모두 중앙값을 넘는 250m 격자 지도');
   for (const tab of document.querySelectorAll('[data-lodging-view]')) {
     tab.setAttribute('aria-selected', String(tab.dataset.lodgingView === view));
@@ -204,13 +222,18 @@ for (const tab of document.querySelectorAll('[data-lodging-view]')) {
   tab.addEventListener('click', () => setView(tab.dataset.lodgingView));
 }
 
-for (const [selector, property] of [['#tourism-toggle', 'tourism'], ['#city-homestay-toggle', 'cityHomestay']]) {
+for (const [selector, property] of [
+  ['#tourism-toggle', 'tourism'],
+  ['#city-homestay-toggle', 'cityHomestay'],
+  ['#general-lodging-toggle', 'generalLodging'],
+]) {
   const toggle = document.querySelector(selector);
   toggle.addEventListener('click', () => {
     const enabled = toggle.getAttribute('aria-checked') !== 'true';
     toggle.setAttribute('aria-checked', String(enabled));
     if (property === 'tourism') showTourism = enabled;
-    else showCityHomestay = enabled;
+    else if (property === 'cityHomestay') showCityHomestay = enabled;
+    else showGeneralLodging = enabled;
     updateMap();
   });
 }

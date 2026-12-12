@@ -115,8 +115,9 @@ function updateGridColors() {
     shape.style.display = hiddenByFilter ? 'none' : '';
     shape.setAttribute('fill', fill);
     const label = metrics
-      ? code + ' · ' + categoryLabel(metrics.ratio) + ' · 새벽 평균 ' + formatAverage(metrics.dawnAverage) + ' · 낮 평균 ' + formatAverage(metrics.daytimeAverage)
-      : code + ' · 자료 없음';
+      ? '야간인구 ' + formatAverage(metrics.dawnAverage) + ' · 주간인구 ' + formatAverage(metrics.daytimeAverage)
+      : '야간인구·주간인구 자료 없음';
+    shape.dataset.popupMetric = label;
     shape.setAttribute('aria-label', label);
     shape.querySelector('title').textContent = label;
   }

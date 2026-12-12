@@ -6,6 +6,7 @@ const CELL_SIZE = 25;
 
 let populationGridData = null;
 let gridCellCount = 0;
+let gridMapSvg = null;
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -66,6 +67,7 @@ function buildGridMap() {
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', '서울시 250m 격자별 숙박·관광 중심지 지도');
+  gridMapSvg = svg;
 
   for (const cell of cells) {
     const neighbors = neighborOffsets.map(([dx, dy]) => byPosition.get((cell.x + dx) + ',' + (cell.y + dy))).filter(Boolean);
@@ -90,7 +92,10 @@ function buildGridMap() {
     shape.setAttribute('fill', fill);
     shape.dataset.cell = cell.id;
     const title = document.createElementNS(SVG_NS, 'title');
-    title.textContent = cell.id + ' · ' + category + ' · 새벽 4시 ' + formatPeople(cell.night) + ' · 낮 2시 ' + formatPeople(cell.day);
+    const metric = '야간인구 ' + formatPeople(cell.night) + ' · 주간인구 ' + formatPeople(cell.day);
+    shape.dataset.popupMetric = metric;
+    shape.setAttribute('aria-label', metric);
+    title.textContent = metric;
     shape.append(title);
     svg.append(shape);
   }
@@ -120,14 +125,71 @@ function renderHotspotRegions(analysis) {
 
   for (const region of regions) {
     const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hotspot-region-button';
+    button.setAttribute('aria-pressed', 'false');
+    const rank = document.createElement('span');
+    rank.className = 'hotspot-region-rank';
+    rank.textContent = String(region.rank).padStart(2, '0');
     const name = document.createElement('strong');
     name.textContent = region.dominantDong || '행정동 정보 없음';
     const details = document.createElement('span');
+    details.className = 'hotspot-region-grid-count';
     details.textContent = countFormat.format(region.gridCount) + '개 격자';
-    item.setAttribute('aria-label', `${region.rank}위 ${name.textContent}, ${details.textContent}`);
-    item.append(name, details);
+    button.setAttribute('aria-label', String(region.rank) + '위 ' + name.textContent + ', ' + details.textContent + ' 지도에서 보기');
+    button.append(rank, name, details);
+    button.addEventListener('click', () => focusRegion(region, button));
+    item.append(button);
     list.append(item);
   }
+}
+
+function focusRegion(region, selectedButton) {
+  if (!gridMapSvg) return;
+  const ids = new Set(Array.isArray(region.gridIds) ? region.gridIds : []);
+  const shapes = [...gridMapSvg.querySelectorAll('.grid-cell')];
+  const regionShapes = shapes.filter((shape) => ids.has(shape.dataset.cell));
+  if (!regionShapes.length) return;
+
+  for (const shape of shapes) {
+    const selected = ids.has(shape.dataset.cell);
+    shape.classList.toggle('grid-cell--region-highlight', selected);
+    shape.classList.toggle('grid-cell--region-muted', !selected);
+  }
+  document.querySelectorAll('.hotspot-region-button').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button === selectedButton));
+  });
+
+  const bounds = regionShapes.reduce((box, shape) => {
+    const x = Number(shape.getAttribute('x'));
+    const y = Number(shape.getAttribute('y'));
+    const width = Number(shape.getAttribute('width'));
+    const height = Number(shape.getAttribute('height'));
+    return {
+      minX: Math.min(box.minX, x),
+      minY: Math.min(box.minY, y),
+      maxX: Math.max(box.maxX, x + width),
+      maxY: Math.max(box.maxY, y + height),
+    };
+  }, { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity });
+  const baseWidth = 900;
+  const baseHeight = 610;
+  const aspect = baseWidth / baseHeight;
+  const regionWidth = bounds.maxX - bounds.minX;
+  const regionHeight = bounds.maxY - bounds.minY;
+  const width = Math.min(baseWidth, Math.max(
+    baseWidth / 5,
+    regionWidth / 0.68,
+    regionHeight * aspect / 0.68,
+  ));
+  const height = width / aspect;
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerY = (bounds.minY + bounds.maxY) / 2;
+  const x = Math.max(0, Math.min(baseWidth - width, centerX - width / 2));
+  const y = Math.max(0, Math.min(baseHeight - height, centerY - height / 2));
+  gridMapSvg.setAttribute('viewBox', [x, y, width, height].join(' '));
+  document.querySelector('.cluster-map-wrap')?.dispatchEvent(new Event('mapviewchange'));
 }
 
 async function start() {

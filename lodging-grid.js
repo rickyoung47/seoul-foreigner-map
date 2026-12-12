@@ -63,7 +63,9 @@ function buildGridMap() {
     shape.setAttribute('height', (CELL_SIZE * scale).toFixed(2));
     shape.setAttribute('fill', densityColor(count));
     shape.dataset.cell = cell.id;
-    shape.setAttribute('aria-label', cell.id + ' · 영업 중 업소 ' + countFormat.format(count) + '곳');
+    const metric = '관광숙박업 ' + countFormat.format(count) + '곳';
+    shape.dataset.popupMetric = metric;
+    shape.setAttribute('aria-label', metric);
     fragment.append(shape);
   }
   svg.append(fragment);

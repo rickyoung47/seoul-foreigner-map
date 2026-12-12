@@ -5,6 +5,9 @@
 .lodging-map-tabs button:focus-visible{outline:2px solid #183b68;outline-offset:2px}
 .lodging-comparison-controls{flex-wrap:wrap;justify-content:flex-end;gap:7px}
 .lodging-comparison-controls .grid-category-controls{gap:5px}
+.lodging-comparison-controls .grid-category-controls{flex-wrap:wrap}
+.lodging-comparison-controls .grid-view-switch--general[aria-checked=true]{border-color:#0f766e;background:#e8f5f2;color:#115e59}
+.lodging-comparison-controls .grid-view-switch--general[aria-checked=true] .grid-view-switch__track{background:#0f766e}
 .lodging-comparison-page .map-card{height:min(64vh,680px);min-height:400px}
 .lodging-comparison-page .map-card .map-wrap{min-height:260px}
 .lodging-comparison-page .map-card .map-wrap svg{max-width:none}
