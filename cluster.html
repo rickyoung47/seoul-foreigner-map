@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="서울시 행정동별 숙박과 관광 인구의 공간 집중지역 지도" />
+    <meta name="description" content="서울시 250m 격자별 숙박과 관광 생활인구의 집중지역 지도" />
     <title>숙박과 관광 중심지는 어디일까</title>
     <link rel="stylesheet" href="styles.css?v=9" />
-    <link rel="stylesheet" href="journey.css?v=20261211-6" />
+    <link rel="stylesheet" href="journey.css?v=20261212-1" />
   </head>
   <body class="cluster-page">
     <main class="page">
@@ -24,25 +24,19 @@
       </nav>
       <section class="hero" aria-labelledby="question">
         <div class="question-block"><p class="eyebrow">공간 군집 · 고-고 지역</p><h1 id="question"><em>숙박과 관광 중심지는 어디일까</em></h1><p class="summary">인접한 지역까지 생활인구가 함께 많은 숙박·관광 집중지역입니다.</p></div>
-        <section class="map-card" aria-label="숙박과 관광 중심지 지도">
-          <div class="map-meta map-meta--controls"><span id="cluster-map-label">행정동별 공간 군집</span><div class="map-meta-controls"><span id="cluster-dong-count">행정동 경계</span><button id="cluster-grid-toggle" class="grid-view-switch" type="button" role="switch" aria-checked="false" aria-label="250m 격자 지도 보기" disabled><span class="grid-view-switch__track"><i></i></span><span>250m 격자</span></button></div></div>
-          <div class="map-wrap cluster-map-wrap"><div id="cluster-map" role="img" aria-label="서울시 행정동별 숙박·관광 집중지역 지도"></div><div id="cluster-grid-map" role="img" aria-label="서울시 250m 격자별 숙박·관광 집중지역 지도" hidden></div></div>
+        <section class="map-card" aria-label="서울시 250m 격자별 숙박과 관광 중심지 지도">
+          <div class="map-meta map-meta--controls"><span id="cluster-map-label">250m 격자별 숙박·관광 중심지</span><div class="map-meta-controls"><span id="cluster-grid-count">격자 자료 불러오는 중</span></div></div>
+          <div class="map-wrap cluster-map-wrap"><div id="cluster-grid-map" role="img" aria-label="서울시 250m 격자별 숙박·관광 집중지역 지도"></div></div>
           <div class="comparison-legend"><div><i class="legend-sleep"></i><span>숙박 중심지 · 새벽 4시</span></div><div><i class="legend-tour"></i><span>관광 중심지 · 낮 2시</span></div><div><i class="legend-both"></i><span>두 중심지 중첩</span></div></div>
-          <div class="map-bottom"><span id="cluster-map-method">행정동 경계 기반 국지 공간 군집 분석</span><span id="cluster-map-period">최근 7개 제공일 자료</span></div>
+          <div class="map-bottom"><span id="cluster-map-method">04시·14시 생활인구 상위 격자와 인접 격자 평균</span><span id="cluster-map-period">격자 자료 불러오는 중</span></div>
         </section>
-        <footer class="footnote">숙박·관광 인구가 주변 행정동보다 함께 높은 집중지역을 표시합니다.</footer>
+        <footer class="footnote">숙박·관광 생활인구가 많은 격자와 주변 격자가 함께 높은 지역을 표시합니다.</footer>
       </section>
-      <div class="logic-support" aria-hidden="true">
-        <button id="cluster-map-reset" type="button"></button>
-        <span id="lodging-moran-i"></span><span id="lodging-moran-p"></span><span id="lodging-hotspot-count"></span><span id="lodging-moran-summary"></span>
-        <span id="tourism-moran-i"></span><span id="tourism-moran-p"></span><span id="tourism-hotspot-count"></span><span id="tourism-moran-summary"></span>
-        <span id="cluster-selected-name"></span><span id="cluster-selected-dawn"></span><span id="cluster-selected-day"></span><span id="cluster-selected-lisa"></span>
-      </div>
     </main>
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="compare.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="lodging.html" aria-label="다음 페이지: 관광숙박업소는 어디에 많을까" title="다음 페이지">→</a></nav>
-    <script src="cluster.js?v=9"></script>
-    <script src="map-interactions.js?v=5"></script>
-    <script src="grid-district-panel.js?v=3"></script>
+    <script src="cluster.js?v=10"></script>
+    <script src="map-interactions.js?v=6"></script>
+    <script src="grid-district-panel.js?v=4"></script>
     <script src="navigation.js?v=2"></script>
   </body>
 </html>

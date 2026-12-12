@@ -30,6 +30,7 @@ function attachMapInteractions(mapWrap) {
       event.preventDefault();
       event.stopImmediatePropagation();
       popup.hidden = true;
+      mapWrap.dispatchEvent(new Event('mapviewchange'));
 
       const current = currentBox();
       const base = baseBox();
@@ -66,7 +67,10 @@ function attachMapInteractions(mapWrap) {
       if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
       const dx = event.clientX - activeDrag.startX;
       const dy = event.clientY - activeDrag.startY;
-      if (Math.hypot(dx, dy) > 4) activeDrag.moved = true;
+      if (Math.hypot(dx, dy) > 4 && !activeDrag.moved) {
+        activeDrag.moved = true;
+        mapWrap.dispatchEvent(new Event('mapviewchange'));
+      }
       if (!activeDrag.moved) return;
 
       const rect = svg.getBoundingClientRect();
@@ -111,6 +115,7 @@ function attachMapInteractions(mapWrap) {
       event.preventDefault();
       setViewBox(baseBox());
       popup.hidden = true;
+      mapWrap.dispatchEvent(new Event('mapviewchange'));
     });
   };
 
@@ -119,11 +124,11 @@ function attachMapInteractions(mapWrap) {
   new MutationObserver(observeMaps).observe(mapWrap, { childList: true, subtree: true });
 
   mapWrap.addEventListener('click', (event) => {
-    const shape = event.target.closest?.('.dong-shape, .grid-cell');
+    const shape = event.target.closest?.('.dong-shape');
     if (!shape) return;
     const title = shape.querySelector('title')?.textContent ?? shape.getAttribute('aria-label');
     if (!title) return;
-    popup.textContent = shape.matches('.grid-cell') ? title : title.split(' · ')[0];
+    popup.textContent = title.split(' · ')[0];
     popup.hidden = false;
   });
 }

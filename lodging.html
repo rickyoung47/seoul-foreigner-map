@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="서울시 행정동과 250m 격자별 관광숙박업소 밀도 지도" />
+    <meta name="description" content="서울시 250m 격자별 영업 중 관광숙박업소 수 지도" />
     <title>관광숙박업소는 어디에 많을까?</title>
     <link rel="stylesheet" href="styles.css?v=1" />
-    <link rel="stylesheet" href="journey.css?v=20261211-6" />
+    <link rel="stylesheet" href="journey.css?v=20261212-1" />
   </head>
   <body>
     <main class="page">
@@ -23,21 +23,20 @@
         <a href="next.html"><span>08</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" aria-labelledby="question">
-        <div class="question-block"><p class="eyebrow">서울 · 관광숙박업</p><h1 id="question">관광숙박업소는<br /><em>어디에 많을까?</em></h1><p class="summary">영업 중인 관광숙박업소 밀도를 행정동 또는 250m 격자 단위로 살펴봅니다.</p></div>
-        <section class="map-card" aria-label="관광숙박업 밀도 지도">
-          <div class="map-meta map-meta--controls"><span id="lodging-map-label">관광숙박업 밀도</span><div class="map-meta-controls"><span id="lodging-dong-count">행정동 경계</span><span id="lodging-grid-count" hidden>격자 자료 불러오는 중</span><button id="lodging-grid-toggle" class="grid-view-switch" type="button" role="switch" aria-checked="false" aria-label="250m 격자 지도 보기"><span class="grid-view-switch__track"><i></i></span><span>250m 격자</span></button></div></div>
-          <div class="map-wrap"><div id="lodging-map" role="img" aria-label="서울시 행정동별 관광숙박업 밀도 지도"></div><div id="lodging-grid-map" role="img" aria-label="서울시 250m 격자별 관광숙박업 밀도 지도" hidden></div></div>
-          <div class="density-legend"><span>낮음</span><i></i><span>높음</span><small id="lodging-legend-unit">업소 수 / 100km²</small></div>
-          <div class="map-bottom"><span id="lodging-map-unit">서울시 행정동 경계</span><span id="lodging-map-note">진한 파랑일수록 업소 밀도가 높습니다.</span></div>
+        <div class="question-block"><p class="eyebrow">서울 · 관광숙박업</p><h1 id="question">관광숙박업소는<br /><em>어디에 많을까?</em></h1><p class="summary">영업 중인 관광숙박업소 수를 250m 격자별로 살펴봅니다.</p></div>
+        <section class="map-card" aria-label="서울시 250m 격자별 관광숙박업소 수 지도">
+          <div class="map-meta map-meta--controls"><span>250m 격자별 관광숙박업소</span><div class="map-meta-controls"><span id="lodging-grid-count">격자 자료 불러오는 중</span></div></div>
+          <div class="map-wrap"><div id="lodging-grid-map" role="img" aria-label="서울시 250m 격자별 영업 중 관광숙박업소 수 지도"></div></div>
+          <div class="density-legend"><span>적음</span><i></i><span>많음</span><small>격자별 영업 중 업소 수</small></div>
+          <div class="map-bottom"><span id="lodging-map-unit">한 격자 한 변 250m</span><span id="lodging-map-note">진한 파랑일수록 업소가 많습니다.</span></div>
         </section>
-        <footer class="footnote">자료: 서울시 관광숙박업 인허가 정보 · 면적: 서울시 행정동 경계 기하 면적</footer>
+        <footer class="footnote">자료: 서울시 관광숙박업 인허가 정보 · 영업 중 업소를 250m 격자별로 집계</footer>
       </section>
     </main>
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="cluster.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="lodging-activation.html" aria-label="다음 페이지: 활성화지역 관광숙박업" title="다음 페이지">→</a></nav>
-    <script src="lodging.js?v=5"></script>
-    <script src="lodging-grid.js?v=4"></script>
-    <script src="map-interactions.js?v=5"></script>
-    <script src="grid-district-panel.js?v=3"></script>
+    <script src="lodging-grid.js?v=5"></script>
+    <script src="map-interactions.js?v=6"></script>
+    <script src="grid-district-panel.js?v=4"></script>
     <script src="navigation.js?v=2"></script>
   </body>
 </html>

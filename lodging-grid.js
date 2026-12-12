@@ -1,10 +1,7 @@
-const adminMapElement = document.querySelector('#lodging-map');
 const gridMapElement = document.querySelector('#lodging-grid-map');
-const gridToggle = document.querySelector('#lodging-grid-toggle');
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const CELL_SIZE = 25;
 let lodgingGridData = null;
-let gridCellCount = 0;
 let maximumGridCount = 0;
 
 function parseGridPosition(cellId) {
@@ -53,7 +50,7 @@ function buildGridMap() {
   svg.setAttribute('viewBox', '0 0 900 610');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('role', 'group');
-  svg.setAttribute('aria-label', '서울시 250m 격자별 관광숙박업 밀도 지도');
+  svg.setAttribute('aria-label', '서울시 250m 격자별 관광숙박업소 수 지도');
 
   const fragment = document.createDocumentFragment();
   for (const cell of cells) {
@@ -70,58 +67,26 @@ function buildGridMap() {
     fragment.append(shape);
   }
   svg.append(fragment);
-  gridCellCount = cells.length;
   gridMapElement.replaceChildren(svg);
-}
-
-function setGridMode(enabled) {
-  if (enabled && !lodgingGridData) {
-    gridToggle.setAttribute('aria-checked', 'true');
-    document.querySelector('#lodging-status').textContent = '격자 지도 준비 중';
-    return;
-  }
-  document.body.dataset.lodgingGridMode = String(enabled);
-  adminMapElement.hidden = enabled;
-  gridMapElement.hidden = !enabled;
-  gridToggle.setAttribute('aria-checked', String(enabled));
-  document.querySelector('#lodging-map-label').textContent = enabled
-    ? '250m 격자별 관광숙박업 밀도'
-    : '행정동별 관광숙박업 밀도';
-  document.querySelector('#lodging-dong-count').hidden = enabled;
-  const gridCount = document.querySelector('#lodging-grid-count');
-  gridCount.hidden = !enabled;
-  gridCount.textContent = countFormat.format(gridCellCount) + '개 격자';
-  document.querySelector('#lodging-legend-unit').textContent = enabled
-    ? '영업 중 업소 수 / 격자'
-    : '업소 수 / 100km²';
-  document.querySelector('#lodging-map-unit').textContent = enabled
-    ? '한 격자 한 변 250m · ' + formatDate(lodgingGridData.generatedAt) + ' 자료'
-    : '서울시 행정동 경계';
-  document.querySelector('#lodging-map-note').textContent = '진한 파랑일수록 업소 밀도가 높습니다.';
-  document.querySelector('#lodging-status').textContent = enabled
-    ? '최대 ' + countFormat.format(maximumGridCount) + '곳 / 격자'
-    : document.body.dataset.lodgingAdminStatus || '관광숙박업 자료 연결 중';
+  document.querySelector('#lodging-grid-count').textContent = countFormat.format(cells.length) + '개 격자';
+  document.querySelector('#lodging-map-unit').textContent =
+    '한 격자 한 변 250m · ' + formatDate(lodgingGridData.generatedAt) + ' 자료';
+  document.querySelector('#lodging-status').textContent =
+    formatDate(lodgingGridData.generatedAt) + ' 자료 · 격자당 최대 ' + countFormat.format(maximumGridCount) + '곳';
 }
 
 async function loadLodgingGrid() {
   try {
-    const lodgingResponse = await fetch('data/lodging-grid.json', { cache: 'default' });
-    if (!lodgingResponse.ok) throw new Error('관광숙박업 격자 자료를 불러오지 못했습니다.');
-    lodgingGridData = await lodgingResponse.json();
+    const response = await fetch('data/lodging-grid.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('관광숙박업 격자 자료를 불러오지 못했습니다.');
+    lodgingGridData = await response.json();
     buildGridMap();
-    gridToggle.disabled = false;
-    setGridMode(gridToggle.getAttribute('aria-checked') === 'true');
   } catch (error) {
     console.error(error);
-    gridToggle.disabled = true;
-    gridToggle.setAttribute('aria-checked', 'false');
-    document.body.dataset.lodgingGridMode = 'false';
-    adminMapElement.hidden = false;
-    gridMapElement.hidden = true;
+    gridMapElement.textContent = '250m 격자 자료를 불러오지 못했습니다.';
     document.querySelector('#lodging-grid-count').textContent = '격자 자료 없음';
     document.querySelector('#lodging-status').textContent = '격자 자료 연결 실패';
   }
 }
 
-gridToggle.addEventListener('click', () => setGridMode(gridToggle.getAttribute('aria-checked') !== 'true'));
 loadLodgingGrid();
