@@ -269,13 +269,19 @@ function updateGridLabels() {
 function renderHotspotRegions(analysis) {
   const list = document.querySelector('#hotspot-region-list');
   const empty = document.querySelector('#hotspot-region-empty');
-  const regions = Array.isArray(analysis.regions)
-    ? [...analysis.regions].sort((a, b) => Number(a.rank) - Number(b.rank))
-    : [];
+  const regions = Array.isArray(analysis.regions) ? analysis.regions.map((region) => {
+    const populationSum = (region.gridIds ?? []).reduce((total, id) => {
+      const values = populationGridData.cells?.[id];
+      if (!Array.isArray(values) || values.length === 0) return total;
+      const hourlyAverage = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0) / values.length;
+      return total + hourlyAverage;
+    }, 0);
+    return { ...region, populationSum };
+  }).sort((a, b) => b.populationSum - a.populationSum || Number(a.rank) - Number(b.rank)) : [];
   list.replaceChildren();
   document.querySelector('#hotspot-region-count').textContent = countFormat.format(regions.length) + '개 구역';
   document.querySelector('#hotspot-region-note').textContent =
-    '중심지 격자가 5개 이상 8방향으로 연결된 구역 · 연결 격자 수 내림차순';
+    'LISA \uace0-\uace0 \uc911\uc2ec\uc9c0 \uaca9\uc790 5\uac1c \uc774\uc0c1 8\ubc29\ud5a5 \uc5f0\uacb0 \uad6c\uc5ed \u00b7 \uc0dd\ud65c\uc778\uad6c \ud569\uacc4 \ub0b4\ub9bc\ucc28\uc21c';
   empty.hidden = regions.length > 0;
 
   for (const region of regions) {

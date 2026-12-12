@@ -62,6 +62,71 @@ function renderList(list, rows, getTitle, getDetail, { limit = 10, getKey = null
   }
 }
 
+function uniqueRegionRows(rows, limit = 10) {
+  const seen = new Set();
+  const result = [];
+  for (const row of rows) {
+    const district = primaryDistrict(row.id);
+    const regionKey = dashboardDistricts?.cells?.[row.id]?.length ? district : row.id;
+    if (seen.has(regionKey)) continue;
+    seen.add(regionKey);
+    result.push({ ...row, district, regionKey });
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+function createPopulationBar(label, value, maxValue, tooltipLabel, variant) {
+  const row = document.createElement('div');
+  row.className = 'dashboard-population-bar-row';
+  const rowLabel = document.createElement('span');
+  rowLabel.className = 'dashboard-population-bar-label';
+  rowLabel.textContent = label;
+  const track = document.createElement('span');
+  track.className = 'dashboard-population-bar-track';
+  const tooltip = tooltipLabel + ': ' + dashboardPeople.format(value) + '명';
+  track.title = tooltip;
+  track.setAttribute('role', 'img');
+  track.setAttribute('aria-label', tooltip);
+  const fill = document.createElement('span');
+  fill.className = 'dashboard-population-bar-fill dashboard-population-bar-fill--' + variant;
+  const width = maxValue > 0 ? Math.max(0, Math.min(100, value / maxValue * 100)) : 0;
+  fill.style.width = width + '%';
+  track.append(fill);
+  row.append(rowLabel, track);
+  return row;
+}
+
+function renderPopulationBarList(list, rows, options = {}) {
+  const limit = options.limit ?? 10;
+  const visibleRows = options.preUnique ? rows.slice(0, limit) : uniqueRegionRows(rows, limit);
+  list.replaceChildren();
+  if (!visibleRows.length) {
+    addEmptyMessage(list, '표시할 지역이 없습니다.');
+    return;
+  }
+  const maxDay = Number.isFinite(options.maxDay)
+    ? options.maxDay
+    : Math.max(0, ...visibleRows.map((row) => row.day));
+  const maxNight = Number.isFinite(options.maxNight)
+    ? options.maxNight
+    : Math.max(0, ...visibleRows.map((row) => row.night));
+  for (const row of visibleRows) {
+    const item = document.createElement('li');
+    const title = document.createElement('strong');
+    title.className = 'dashboard-list__title';
+    title.textContent = row.district || primaryDistrict(row.id);
+    const bars = document.createElement('div');
+    bars.className = 'dashboard-population-bars';
+    bars.append(
+      createPopulationBar('주간', row.day, maxDay, options.dayTooltipLabel ?? '주간인구', 'day'),
+      createPopulationBar('야간', row.night, maxNight, options.nightTooltipLabel ?? '야간인구', 'night'),
+    );
+    item.append(title, bars);
+    list.append(item);
+  }
+}
+
 function renderPopulationDifference() {
   const dayHours = Array.from({ length: 10 }, (_, index) => index + 9);
   const nightHours = [...Array.from({ length: 5 }, (_, index) => index + 19), ...Array.from({ length: 8 }, (_, index) => index)];
@@ -74,11 +139,19 @@ function renderPopulationDifference() {
       return { id, day, night, difference: Math.abs(day - night) };
     })
     .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'));
-  renderList(
+  const heading = document.querySelector('#dashboard-population-title');
+  if (heading) heading.textContent = '밤과 낮의 차이가 큰 곳';
+  const note = document.querySelector('#dashboard-population-note');
+  if (note) note.textContent = '09–18시 주간 합계와 19–07시 야간 합계를 막대로 비교합니다.';
+  renderPopulationBarList(
     document.querySelector('#dashboard-population-list'),
     rows,
-    (row) => primaryDistrict(row.id),
-    (row) => `${row.day >= row.night ? '주간' : '야간'}이 ${dashboardPeople.format(row.difference)}명 더 많음 · 주간 ${dashboardPeople.format(row.day)}명 / 야간 ${dashboardPeople.format(row.night)}명`,
+    {
+      dayTooltipLabel: '주간 생활인구 (09–18시 합)',
+      nightTooltipLabel: '야간 생활인구 (19–07시 합)',
+      maxDay: Math.max(0, ...rows.map((row) => row.day)),
+      maxNight: Math.max(0, ...rows.map((row) => row.night)),
+    },
   );
 }
 
@@ -90,15 +163,43 @@ function renderAccommodationComparison() {
       night: Number.isFinite(values[4]) ? values[4] : 0,
       day: Number.isFinite(values[14]) ? values[14] : 0,
     }));
-  const sleeping = rows.filter((row) => row.day < row.night);
-  const touring = rows.filter((row) => row.day > row.night);
-  const topBy = (categoryRows, metric) => [...categoryRows]
-    .sort((a, b) => b[metric] - a[metric] || a.id.localeCompare(b.id, 'ko'));
-  const detail = (row) => `주간 ${dashboardPeople.format(row.day)}명 · 야간 ${dashboardPeople.format(row.night)}명`;
-  renderList(document.querySelector('#dashboard-sleep-day-list'), topBy(sleeping, 'day'), (row) => primaryDistrict(row.id), detail);
-  renderList(document.querySelector('#dashboard-sleep-night-list'), topBy(sleeping, 'night'), (row) => primaryDistrict(row.id), detail);
-  renderList(document.querySelector('#dashboard-tour-day-list'), topBy(touring, 'day'), (row) => primaryDistrict(row.id), detail);
-  renderList(document.querySelector('#dashboard-tour-night-list'), topBy(touring, 'night'), (row) => primaryDistrict(row.id), detail);
+  const sleeping = rows.filter((row) => row.day < row.night)
+    .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'));
+  const touring = rows.filter((row) => row.day > row.night)
+    .sort((a, b) => b.day - a.day || a.id.localeCompare(b.id, 'ko'));
+  const lodgingTop = uniqueRegionRows(sleeping, 10);
+  const tourismTop = uniqueRegionRows(touring, 10);
+  const sharedMaxDay = Math.max(0, ...rows.map((row) => row.day));
+  const sharedMaxNight = Math.max(0, ...rows.map((row) => row.night));
+  renderPopulationBarList(
+    document.querySelector('#dashboard-sleep-night-list'),
+    lodgingTop,
+    {
+      limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
+    },
+  );
+  renderPopulationBarList(
+    document.querySelector('#dashboard-tour-day-list'),
+    tourismTop,
+    {
+      limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
+    },
+  );
+
+  const tourismRegionKeys = new Set(tourismTop.map((row) => row.regionKey));
+  const sharedRegions = lodgingTop.filter((row) => tourismRegionKeys.has(row.regionKey));
+  const sharedCount = document.querySelector('#dashboard-overlap-count');
+  if (sharedCount) sharedCount.textContent = '두 목록 공통 지역 ' + dashboardNumber.format(sharedRegions.length) + '곳';
+  renderPopulationBarList(
+    document.querySelector('#dashboard-overlap-list'),
+    sharedRegions,
+    {
+      limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
+    },
+  );
 }
 
 function renderHotspotRegions(analysis, attractionsData) {
@@ -108,9 +209,7 @@ function renderHotspotRegions(analysis, attractionsData) {
     existing.push(attraction);
     attractionByCell.set(attraction.gridId, existing);
   }
-  const regions = Array.isArray(analysis.regions) ? [...analysis.regions]
-    .sort((a, b) => Number(a.rank) - Number(b.rank)) : [];
-  const rows = regions.map((region) => {
+  const rows = (Array.isArray(analysis.regions) ? analysis.regions : []).map((region) => {
     const ids = new Set(region.gridIds ?? []);
     const names = [...ids].flatMap((id) => attractionByCell.get(id) ?? [])
       .sort((a, b) => a.rank - b.rank)
@@ -123,13 +222,53 @@ function renderHotspotRegions(analysis, attractionsData) {
     }, 0);
     return { ...region, populationSum, attractionNames: [...new Set(names)] };
   }).sort((a, b) => b.populationSum - a.populationSum || Number(a.rank) - Number(b.rank));
-  renderList(
-    document.querySelector('#dashboard-hotspot-list'),
-    rows,
-    (row) => `${row.dominantDong || '행정동 정보 없음'} · 생활인구 합 ${dashboardPeople.format(row.populationSum)}명`,
-    (row) => `${dashboardNumber.format(row.gridCount)}개 격자${row.attractionNames.length ? ' · 인기관광지 ' + row.attractionNames.join(' · ') : ''}`,
-    { limit: 20, getKey: (row) => row.dominantDong || '행정동 정보 없음' },
-  );
+
+  const list = document.querySelector('#dashboard-hotspot-list');
+  list.replaceChildren();
+  const maximumPopulation = Math.max(0, ...rows.map((row) => row.populationSum));
+  const seenDistricts = new Set();
+  const visibleRows = [];
+  for (const row of rows) {
+    const key = row.dominantDong || row.gridIds?.[0] || 'unknown-' + row.rank;
+    if (seenDistricts.has(key)) continue;
+    seenDistricts.add(key);
+    visibleRows.push(row);
+    if (visibleRows.length >= 20) break;
+  }
+  if (!visibleRows.length) {
+    addEmptyMessage(list, '표시할 지역이 없습니다.');
+    return;
+  }
+  for (const row of visibleRows) {
+    const item = document.createElement('li');
+    const content = document.createElement('div');
+    content.className = 'dashboard-list__content';
+    const title = document.createElement('strong');
+    title.className = 'dashboard-list__title';
+    title.textContent = row.dominantDong || '행정동 정보 없음';
+    const detail = document.createElement('span');
+    detail.className = 'dashboard-list__detail';
+    detail.textContent = dashboardNumber.format(row.gridCount) + '개 격자'
+      + (row.attractionNames.length ? ' · 인기관광지 ' + row.attractionNames.join(' · ') : '');
+    content.append(title, detail);
+
+    const track = document.createElement('span');
+    track.className = 'dashboard-region-population-bar';
+    const tooltip = '생활인구 합계: ' + dashboardPeople.format(row.populationSum) + '명';
+    track.title = tooltip;
+    track.setAttribute('role', 'img');
+    track.setAttribute('aria-label', tooltip);
+    const fill = document.createElement('span');
+    fill.className = 'dashboard-region-population-bar__fill';
+    const width = maximumPopulation > 0 ? Math.max(0, Math.min(100, row.populationSum / maximumPopulation * 100)) : 0;
+    fill.style.width = width + '%';
+    const value = document.createElement('strong');
+    value.className = 'dashboard-region-population-bar__value';
+    value.textContent = dashboardNumber.format(row.populationSum);
+    track.append(fill, value);
+    item.append(content, track);
+    list.append(item);
+  }
 }
 
 function parseGridPosition(cellId) {
@@ -204,6 +343,17 @@ for (const tab of document.querySelectorAll('[data-dashboard-lodging-type]')) {
   });
 }
 
+const overlapToggle = document.querySelector('#dashboard-overlap-toggle');
+const overlapPanel = document.querySelector('#dashboard-overlap-panel');
+if (overlapToggle && overlapPanel) {
+  overlapToggle.addEventListener('click', () => {
+    const expanded = overlapToggle.getAttribute('aria-expanded') !== 'true';
+    overlapToggle.setAttribute('aria-expanded', String(expanded));
+    overlapToggle.setAttribute('aria-selected', String(expanded));
+    overlapPanel.hidden = !expanded;
+  });
+}
+
 async function loadDashboard() {
   try {
     const paths = [
@@ -226,7 +376,7 @@ async function loadDashboard() {
     renderLodgingRankings();
   } catch (error) {
     console.error(error);
-    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-day-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-tour-night-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
+    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
   } finally {
