@@ -8,7 +8,8 @@
     <title>대시보드</title>
     <link rel="stylesheet" href="styles.css?v=1" />
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
-    <link rel="stylesheet" href="dashboard.css?v=1" />
+    <link rel="stylesheet" href="dashboard.css?v=2" />
+    <link rel="stylesheet" href="map-loading.css?v=2" />
     <link rel="stylesheet" href="page-transition.css?v=1" />
   </head>
   <body class="dashboard-page">
@@ -50,7 +51,7 @@
       </section>
 
       <section class="dashboard-section" aria-labelledby="dashboard-hotspot-title">
-        <header class="dashboard-section__header"><div><span>03 · 중심지 분석</span><h2 id="dashboard-hotspot-title">연결된 중심지 구역</h2><p>중심지 격자 5개 이상이 연결된 구역을 연결 격자 수 순으로 보여줍니다.</p></div><a href="cluster.html">3페이지 보기 <span aria-hidden="true">↗</span></a></header>
+        <header class="dashboard-section__header"><div><span>03 · 중심지 분석</span><h2 id="dashboard-hotspot-title">연결된 중심지 구역</h2><p>구역에 포함된 격자의 24시간 평균 생활인구를 합산해 큰 순으로 정렬했습니다.</p></div><a href="cluster.html">3페이지 보기 <span aria-hidden="true">↗</span></a></header>
         <ol id="dashboard-hotspot-list" class="dashboard-list dashboard-list--regions" aria-live="polite"><li class="dashboard-list__empty">자료를 불러오는 중입니다.</li></ol>
       </section>
 
@@ -69,8 +70,14 @@
       </section>
       <footer class="dashboard-footnote">자료: 서울특별시·KT 생활인구, 숙박업 격자 집계, 중심지 분석 자료</footer>
     </main>
+    <div id="dashboard-loading" class="dashboard-loading" role="status" aria-live="polite">
+      <div class="map-loading-indicator">
+        <span class="map-loading-pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="map-loading-label">대시보드 불러오는 중</span>
+      </div>
+    </div>
     <nav class="page-arrows page-arrows--previous" aria-label="페이지 이동"><a href="lodging.html" aria-label="이전 페이지: 숙박업 분포 비교" title="이전 페이지">←</a></nav>
-    <script src="dashboard.js?v=1"></script>
-    <script src="navigation.js?v=5"></script>
+    <script src="dashboard.js?v=2"></script>
+    <script src="navigation.js?v=6"></script>
   </body>
 </html>

@@ -1,6 +1,8 @@
 const dashboardNumber = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const dashboardPeople = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const dashboardRatio = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
+const dashboardLoading = document.querySelector('#dashboard-loading');
+const dashboardLoadingStartedAt = Date.now();
 const lodgingCategories = {
   tourism: { label: '관광숙박업', key: 'tourism' },
   cityHomestay: { label: '도시민박업', key: 'cityHomestay' },
@@ -26,19 +28,30 @@ function addEmptyMessage(list, message) {
   list.replaceChildren(item);
 }
 
-function renderList(list, rows, getTitle, getDetail) {
+function renderList(list, rows, getTitle, getDetail, { limit = 10, getKey = null } = {}) {
   list.replaceChildren();
-  if (!rows.length) {
+  const visibleRows = [];
+  const seenKeys = new Set();
+  for (const row of rows) {
+    const titleText = getTitle(row);
+    const key = getKey ? getKey(row) : titleText;
+    const uniqueKey = key === '행정동 정보 없음' ? (row.id || row.gridIds?.join('|') || titleText) : key;
+    if (seenKeys.has(uniqueKey)) continue;
+    seenKeys.add(uniqueKey);
+    visibleRows.push({ row, titleText });
+    if (visibleRows.length >= limit) break;
+  }
+  if (!visibleRows.length) {
     addEmptyMessage(list, '표시할 격자 자료가 없습니다.');
     return;
   }
-  for (const row of rows) {
+  for (const { row, titleText } of visibleRows) {
     const item = document.createElement('li');
     const content = document.createElement('div');
     content.className = 'dashboard-list__content';
     const title = document.createElement('strong');
     title.className = 'dashboard-list__title';
-    title.textContent = getTitle(row);
+    title.textContent = titleText;
     const detail = document.createElement('span');
     detail.className = 'dashboard-list__detail';
     detail.textContent = getDetail(row);
@@ -59,8 +72,7 @@ function renderPopulationDifference() {
       const night = sumAt(values, nightHours);
       return { id, day, night, difference: Math.abs(day - night) };
     })
-    .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, 10);
+    .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'));
   renderList(
     document.querySelector('#dashboard-population-list'),
     rows,
@@ -80,8 +92,7 @@ function renderAccommodationComparison() {
   const sleeping = rows.filter((row) => row.day < row.night);
   const touring = rows.filter((row) => row.day > row.night);
   const topBy = (categoryRows, metric) => [...categoryRows]
-    .sort((a, b) => b[metric] - a[metric] || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, 10);
+    .sort((a, b) => b[metric] - a[metric] || a.id.localeCompare(b.id, 'ko'));
   const detail = (row) => `주간 ${dashboardPeople.format(row.day)}명 · 야간 ${dashboardPeople.format(row.night)}명`;
   renderList(document.querySelector('#dashboard-sleep-day-list'), topBy(sleeping, 'day'), (row) => primaryDistrict(row.id), detail);
   renderList(document.querySelector('#dashboard-sleep-night-list'), topBy(sleeping, 'night'), (row) => primaryDistrict(row.id), detail);
@@ -103,13 +114,20 @@ function renderHotspotRegions(analysis, attractionsData) {
     const names = [...ids].flatMap((id) => attractionByCell.get(id) ?? [])
       .sort((a, b) => a.rank - b.rank)
       .map((attraction) => attraction.name);
-    return { ...region, attractionNames: [...new Set(names)] };
-  });
+    const populationSum = [...ids].reduce((regionSum, id) => {
+      const values = dashboardPopulation.cells?.[id];
+      if (!Array.isArray(values) || !values.length) return regionSum;
+      const hourlyAverage = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0) / values.length;
+      return regionSum + hourlyAverage;
+    }, 0);
+    return { ...region, populationSum, attractionNames: [...new Set(names)] };
+  }).sort((a, b) => b.populationSum - a.populationSum || Number(a.rank) - Number(b.rank));
   renderList(
     document.querySelector('#dashboard-hotspot-list'),
     rows,
-    (row) => row.dominantDong || '행정동 정보 없음',
+    (row) => `${row.dominantDong || '행정동 정보 없음'} · 생활인구 합 ${dashboardPeople.format(row.populationSum)}명`,
     (row) => `${dashboardNumber.format(row.gridCount)}개 격자${row.attractionNames.length ? ' · 인기관광지 ' + row.attractionNames.join(' · ') : ''}`,
+    { limit: 20, getKey: (row) => row.dominantDong || '행정동 정보 없음' },
   );
 }
 
@@ -150,8 +168,7 @@ function renderLodgingRankings() {
 
   const ratios = rows.filter((row) => row.night > nightAverage && row.night > 0)
     .map((row) => ({ ...row, ratio: row[category.key] / row.night }))
-    .sort((a, b) => b.ratio - a.ratio || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, 10);
+    .sort((a, b) => b.ratio - a.ratio || a.id.localeCompare(b.id, 'ko'));
   document.querySelector('#dashboard-ratio-title').textContent = `야간인구 대비 ${category.label} 비율 상위 10개 격자`;
   document.querySelector('#dashboard-ratio-note').textContent = `${category.label} 개수 ÷ 야간인구 · 야간인구가 전체 평균을 초과한 격자`;
   renderList(
@@ -168,7 +185,7 @@ function renderLodgingRankings() {
   document.querySelector('#dashboard-high-night-count').textContent = `조건에 맞는 격자 총 ${dashboardNumber.format(highNightRows.length)}개`;
   renderList(
     document.querySelector('#dashboard-high-night-list'),
-    highNightRows.slice(0, 10),
+    highNightRows,
     (row) => primaryDistrict(row.id),
     (row) => `야간인구 ${dashboardPeople.format(row.night)}명 · ${dashboardNumber.format(row[category.key])}곳`,
   );
@@ -209,6 +226,11 @@ async function loadDashboard() {
     for (const selector of ['#dashboard-population-list', '#dashboard-sleep-day-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-tour-night-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
+  } finally {
+    const remaining = Math.max(0, 320 - (Date.now() - dashboardLoadingStartedAt));
+    window.setTimeout(() => {
+      dashboardLoading.hidden = true;
+    }, remaining);
   }
 }
 

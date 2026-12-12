@@ -61,12 +61,14 @@ function buildMap() {
 
 function quantileColors(hour) {
   const palette = ['#f9fbfe', '#e5edf6', '#cbd9e9', '#a9bfd8', '#809fbe', '#527ba5', '#183b67'];
+  const cumulativeShares = [0.5, 0.75, 0.875, 0.9375, 0.96875, 0.99, 1];
   const ordered = cells.filter((cell) => Number.isFinite(cell.values[hour]))
     .sort((a, b) => a.values[hour] - b.values[hour] || a.id.localeCompare(b.id, 'ko'));
   const colors = new Map();
   ordered.forEach((cell, index) => {
-    const quantile = Math.min(palette.length - 1, Math.floor(index * palette.length / ordered.length));
-    colors.set(cell.id, palette[quantile]);
+    const percentile = (index + 1) / ordered.length;
+    const quantile = cumulativeShares.findIndex((share) => percentile <= share);
+    colors.set(cell.id, palette[quantile < 0 ? palette.length - 1 : quantile]);
   });
   return colors;
 }

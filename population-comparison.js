@@ -77,7 +77,7 @@ function makeDifferenceRow(row, rank) {
 
   const district = document.createElement('strong');
   district.className = 'population-difference-district';
-  district.textContent = primaryDistrict(row.id);
+  district.textContent = row.district || primaryDistrict(row.id);
   const detail = document.createElement('span');
   detail.className = 'population-difference-detail';
   const daytimeStronger = row.day >= row.night;
@@ -91,15 +91,24 @@ function makeDifferenceRow(row, rank) {
 
 function renderDifferenceList() {
   if (!populationDataForComparison || !gridDistrictDataForComparison) return;
-  const rows = Object.entries(populationDataForComparison.cells ?? {})
+  const rankedRows = Object.entries(populationDataForComparison.cells ?? {})
     .filter(([, values]) => Array.isArray(values) && values.length === 24)
     .map(([id, values]) => {
       const day = hourlyTotal(values, dayHours);
       const night = hourlyTotal(values, nightHours);
       return { id, day, night, difference: Math.abs(day - night) };
     })
-    .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, 10);
+    .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'));
+  const rows = [];
+  const seenDistricts = new Set();
+  for (const row of rankedRows) {
+    row.district = primaryDistrict(row.id);
+    const districtKey = row.district === '행정동 정보 없음' ? `grid:${row.id}` : row.district;
+    if (seenDistricts.has(districtKey)) continue;
+    seenDistricts.add(districtKey);
+    rows.push(row);
+    if (rows.length >= 10) break;
+  }
 
   if (!rows.length) {
     differenceList.innerHTML = '<li class="population-difference-empty">생활인구 격자 자료가 없습니다.</li>';

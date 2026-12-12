@@ -34,7 +34,7 @@ for (const nav of document.querySelectorAll('.all-pages-nav')) {
 }
 
 document.addEventListener('click', (event) => {
-  const link = event.target.closest('.page-arrows a[href]');
+  const link = event.target.closest('.page-arrows a[href], .all-pages-nav a[href]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
   const destination = new URL(link.href, window.location.href);
   if (destination.origin !== window.location.origin || destination.pathname === window.location.pathname) return;
@@ -43,7 +43,15 @@ document.addEventListener('click', (event) => {
     window.location.assign(destination.href);
     return;
   }
-  const direction = link.textContent.includes('←') ? 'backward' : 'forward';
+  let direction;
+  if (link.closest('.page-arrows')) {
+    direction = link.textContent.includes('←') ? 'backward' : 'forward';
+  } else {
+    const fromIndex = currentFile === 'index.html' ? -1 : pageNavigation.findIndex((page) => page.file === currentFile);
+    const destinationFile = destination.pathname.split('/').filter(Boolean).at(-1);
+    const toIndex = pageNavigation.findIndex((page) => page.file === destinationFile);
+    direction = toIndex < fromIndex ? 'backward' : 'forward';
+  }
   try {
     sessionStorage.setItem('page-transition-direction', direction);
   } catch {}

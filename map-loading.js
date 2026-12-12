@@ -26,29 +26,17 @@ for (const mapWrap of document.querySelectorAll('.map-card .map-wrap')) {
   label.className = 'map-loading-label';
   label.textContent = '지도 만드는 중';
 
-  const elapsed = document.createElement('span');
-  elapsed.className = 'map-loading-elapsed';
-  elapsed.setAttribute('aria-hidden', 'true');
-  elapsed.textContent = '0.0초';
-
-  indicator.append(pixels, label, elapsed);
+  indicator.append(pixels, label);
   overlay.append(indicator);
   mapWrap.append(overlay);
   mapWrap.setAttribute('aria-busy', 'true');
 
   const startedAt = Date.now();
   let mapReady = false;
-  const timer = window.setInterval(() => {
-    const seconds = (Date.now() - startedAt) / 1000;
-    elapsed.textContent = seconds < 60
-      ? seconds.toFixed(1) + '초'
-      : Math.floor(seconds / 60) + '분 ' + (seconds % 60).toFixed(1) + '초';
-  }, 100);
 
   const hideOverlay = () => {
     overlay.hidden = true;
     mapWrap.setAttribute('aria-busy', 'false');
-    window.clearInterval(timer);
   };
 
   const finishLoading = () => {
