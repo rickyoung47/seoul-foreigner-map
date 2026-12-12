@@ -12,12 +12,6 @@ function gridPosition(cellId) {
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
-function upperThreshold(values) {
-  const positive = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
-  if (!positive.length) return Infinity;
-  return positive[Math.max(0, positive.length - Math.ceil(positive.length * 0.2))];
-}
-
 function districtForCell(districtRows) {
   if (!Array.isArray(districtRows)) return null;
   const [dominant] = districtRows
@@ -78,10 +72,14 @@ function connectedRegions(cells, districts) {
 }
 
 async function main() {
-  const [population, districts] = await Promise.all([
+  const [population, districts, lisa] = await Promise.all([
     readJson('../data/population-grid.json'),
     readJson('../data/grid-districts.json'),
+    readJson('../data/population-lisa-hotspots.json'),
   ]);
+  if (lisa.populationLatestDate !== population.latestDate) {
+    throw new Error('LISA hotspot data must be regenerated from the current population grid first.');
+  }
   const cells = Object.entries(population.cells || {})
     .map(([id, values]) => {
       const position = gridPosition(id);
@@ -91,28 +89,19 @@ async function main() {
     .filter(Boolean);
   if (!cells.length) throw new Error('250m 생활인구 격자 자료가 비어 있습니다.');
 
-  const nightThreshold = upperThreshold(cells.map((cell) => cell.night));
-  const dayThreshold = upperThreshold(cells.map((cell) => cell.day));
-  const topNight = new Set(cells.filter((cell) => cell.night > 0)
-    .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, Math.ceil(cells.filter((cell) => cell.night > 0).length * 0.2)).map((cell) => cell.id));
-  const topDay = new Set(cells.filter((cell) => cell.day > 0)
-    .sort((a, b) => b.day - a.day || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, Math.ceil(cells.filter((cell) => cell.day > 0).length * 0.2)).map((cell) => cell.id));
-  const byPosition = new Map(cells.map((cell) => [cell.x + ',' + cell.y, cell]));
-  const neighborOffsets = [-CELL_SIZE, 0, CELL_SIZE].flatMap((dx) =>
-    [-CELL_SIZE, 0, CELL_SIZE].filter((dy) => dx !== 0 || dy !== 0).map((dy) => [dx, dy]));
+  const nightHighHigh = new Set(lisa.hours?.['4'] ?? []);
+  const tourismHighHigh = new Set(lisa.hours?.['14'] ?? []);
+  if (!nightHighHigh.size || !tourismHighHigh.size) {
+    throw new Error('The 04:00 and 14:00 LISA high-high results are missing.');
+  }
   for (const cell of cells) {
-    const neighbors = neighborOffsets.map(([dx, dy]) => byPosition.get((cell.x + dx) + ',' + (cell.y + dy))).filter(Boolean);
-    const nightLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.night, 0) / neighbors.length : 0;
-    const dayLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.day, 0) / neighbors.length : 0;
-    cell.nightCenter = topNight.has(cell.id) && nightLag >= nightThreshold;
-    cell.tourismCenter = topDay.has(cell.id) && dayLag >= dayThreshold;
+    cell.nightCenter = nightHighHigh.has(cell.id);
+    cell.tourismCenter = tourismHighHigh.has(cell.id);
   }
 
   const regions = connectedRegions(cells, districts);
   const payload = {
-    source: 'data/population-grid.json + data/grid-districts.json',
+    source: 'data/population-grid.json + data/population-lisa-hotspots.json + data/grid-districts.json',
     generatedAt: new Date().toISOString(),
     populationLatestDate: population.latestDate,
     populationFromDate: population.fromDate,
@@ -120,7 +109,15 @@ async function main() {
     cellSizeMeters: 250,
     connectivity: '8방향 인접 격자',
     minimumGridCount: MIN_REGION_CELLS,
-    classification: '페이지 3 중심지 로직: 새벽 4시 숙박 중심지 또는 낮 2시 관광 중심지',
+    method: lisa.method,
+    permutations: lisa.permutations,
+    pseudoPThreshold: lisa.pseudoPThreshold,
+    nightHour: 4,
+    tourismHour: 14,
+    nightHighHighGridIds: [...nightHighHigh].sort((a, b) => a.localeCompare(b, 'ko')),
+    tourismHighHighGridIds: [...tourismHighHigh].sort((a, b) => a.localeCompare(b, 'ko')),
+    overlapGridIds: [...nightHighHigh].filter((id) => tourismHighHigh.has(id)).sort((a, b) => a.localeCompare(b, 'ko')),
+    classification: '04:00 lodging and 14:00 tourism Local Moran LISA high-high clusters',
     regions,
   };
   const destination = new URL('../data/hotspot_analysis.json', import.meta.url);

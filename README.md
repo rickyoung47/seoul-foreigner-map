@@ -18,7 +18,7 @@
 - 일반 및 생활 숙박업 격자 자료는 node scripts/update_general_lodging_grid.mjs로 갱신합니다. 서울시 LOCALDATA_031103 자료 중 여관업, 여인숙업, 숙박업(생활), 일반호텔, 숙박업 기타를 250m 격자로 연결해 data/general-lodging-grid.json에 저장합니다.
 - 한옥체험업 격자 자료는 node scripts/update_hanok_grid.mjs로 갱신합니다. 서울시 LOCALDATA_031106 자료에서 영업 중인 업소를 250m 격자로 연결해 data/hanok-grid.json에 저장합니다.
 - 네 숙박업 자료를 합친 격자별 밀도는 node scripts/update_accommodation_density.mjs로 생성하며, data/accommodation-density-grid.json에 업종별 수와 합계를 저장합니다.
-- 중심지 구역 분석 결과는 node scripts/update_hotspot_analysis.mjs로 생성합니다. 페이지 3의 중심지 판정과 8방향 인접 기준을 사용하고, data/grid-districts.json의 최대 겹침 행정동을 구역 이름으로 사용합니다.
+- Page 3 hotspot data uses LISA high-high results from `data/population-lisa-hotspots.json`. Regenerate them with `python scripts/generate_population_lisa.py`, then run `node scripts/update_hotspot_analysis.mjs` to refresh connected regions and district labels.
 - 인기관광지 1~30위 CSV는 data/popular-tourist-attractions.csv에 두며, `node scripts/update_popular_tourist_attractions.mjs`로 좌표를 서울 250m 격자에 연결해 `data/popular_tourist_attractions.json`을 생성합니다. 장소 좌표 출처는 데이터 파일의 `coordinateSource`와 페이지 하단 표기를 참조합니다.
 - 격자-행정동 교차 자료는 node scripts/update_grid_districts.mjs로 갱신합니다. 기존 data/boundaries.json을 이용해 각 250m 격자와 행정동의 겹친 면적을 계산하며, 관광숙박업 격자 파일도 격자별 집계값만 포함하도록 맞춥니다.
 - 집계 자료 파일은 앱이 열릴 때 정적 파일로 읽습니다. 자료를 새로 생성한 뒤 함께 배포하면 됩니다.

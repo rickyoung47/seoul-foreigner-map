@@ -14,6 +14,18 @@ let gridMapGeometry = null;
 let activeRegionIds = null;
 let originalRegionViewBox = null;
 let activeRegionButton = null;
+let nightHighHighIds = new Set();
+let tourismHighHighIds = new Set();
+let cellById = new Map();
+let cellIdByPosition = new Map();
+let cellShapeById = new Map();
+let attractionOrbitTimer = null;
+let attractionOrbitStep = 0;
+let activeAttractionOrbitIds = new Set();
+const ORBIT_OFFSETS = [
+  [0, CELL_SIZE], [CELL_SIZE, CELL_SIZE], [CELL_SIZE, 0], [CELL_SIZE, -CELL_SIZE],
+  [0, -CELL_SIZE], [-CELL_SIZE, -CELL_SIZE], [-CELL_SIZE, 0], [-CELL_SIZE, CELL_SIZE],
+];
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -29,13 +41,7 @@ function gridPosition(cellId) {
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
-function upperThreshold(values) {
-  const positive = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
-  if (!positive.length) return Infinity;
-  return positive[Math.max(0, positive.length - Math.ceil(positive.length * 0.2))];
-}
-
-function buildGridMap() {
+function buildGridMap(analysis) {
   const cells = Object.entries(populationGridData.cells ?? {})
     .map(([id, values]) => ({ id, values, position: gridPosition(id) }))
     .filter((cell) => cell.position && Array.isArray(cell.values) && cell.values.length === 24)
@@ -48,19 +54,11 @@ function buildGridMap() {
     }));
   if (!cells.length) throw new Error('250m 격자 자료가 비어 있습니다.');
 
-  const nightThreshold = upperThreshold(cells.map((cell) => cell.night));
-  const dayThreshold = upperThreshold(cells.map((cell) => cell.day));
-  const positiveNight = cells.filter((cell) => cell.night > 0);
-  const positiveDay = cells.filter((cell) => cell.day > 0);
-  const topNight = new Set(positiveNight
-    .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, Math.ceil(positiveNight.length * 0.2)).map((cell) => cell.id));
-  const topDay = new Set(positiveDay
-    .sort((a, b) => b.day - a.day || a.id.localeCompare(b.id, 'ko'))
-    .slice(0, Math.ceil(positiveDay.length * 0.2)).map((cell) => cell.id));
-  const byPosition = new Map(cells.map((cell) => [cell.x + ',' + cell.y, cell]));
-  const neighborOffsets = [-CELL_SIZE, 0, CELL_SIZE].flatMap((dx) =>
-    [-CELL_SIZE, 0, CELL_SIZE].filter((dy) => dx !== 0 || dy !== 0).map((dy) => [dx, dy]));
+  nightHighHighIds = new Set(analysis.nightHighHighGridIds ?? []);
+  tourismHighHighIds = new Set(analysis.tourismHighHighGridIds ?? []);
+  cellById = new Map(cells.map((cell) => [cell.id, cell]));
+  cellIdByPosition = new Map(cells.map((cell) => [`${cell.x},${cell.y}`, cell.id]));
+  cellShapeById = new Map();
   const minX = Math.min(...cells.map((cell) => cell.x));
   const maxX = Math.max(...cells.map((cell) => cell.x + CELL_SIZE));
   const minY = Math.min(...cells.map((cell) => cell.y));
@@ -84,11 +82,8 @@ function buildGridMap() {
   }
 
   for (const cell of cells) {
-    const neighbors = neighborOffsets.map(([dx, dy]) => byPosition.get((cell.x + dx) + ',' + (cell.y + dy))).filter(Boolean);
-    const nightLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.night, 0) / neighbors.length : 0;
-    const dayLag = neighbors.length ? neighbors.reduce((sum, neighbor) => sum + neighbor.day, 0) / neighbors.length : 0;
-    const nightHigh = topNight.has(cell.id) && nightLag >= nightThreshold;
-    const dayHigh = topDay.has(cell.id) && dayLag >= dayThreshold;
+    const nightHigh = nightHighHighIds.has(cell.id);
+    const dayHigh = tourismHighHighIds.has(cell.id);
     const fill = nightHigh && dayHigh ? '#16834a'
       : nightHigh ? '#1d4ed8'
         : dayHigh ? '#e97817'
@@ -105,6 +100,7 @@ function buildGridMap() {
     shape.setAttribute('height', (CELL_SIZE * scale).toFixed(2));
     shape.setAttribute('fill', fill);
     shape.dataset.cell = cell.id;
+    cellShapeById.set(cell.id, shape);
     const includedAttractions = attractionsByGrid.get(cell.id);
     if (includedAttractions?.length) {
       shape.dataset.popularAttractions = JSON.stringify(includedAttractions
@@ -112,7 +108,7 @@ function buildGridMap() {
         .map((attraction) => `${attraction.rank}위 ${attraction.name}`));
     }
     const title = document.createElementNS(SVG_NS, 'title');
-    const metric = '야간인구 ' + formatPeople(cell.night) + ' · 주간인구 ' + formatPeople(cell.day);
+    const metric = '\u0030\u0034\uC2DC \uC6D4\uD3C9\uADE0 ' + formatPeople(cell.night) + ' \u00B7 \u0031\u0034\uC2DC \uC6D4\uD3C9\uADE0 ' + formatPeople(cell.day);
     shape.dataset.popupMetric = metric;
     shape.setAttribute('aria-label', metric);
     title.textContent = metric;
@@ -133,8 +129,48 @@ function createStarPath(centerX, centerY, radius) {
   }).join(' ');
 }
 
+function stopAttractionOrbit() {
+  if (attractionOrbitTimer) clearInterval(attractionOrbitTimer);
+  attractionOrbitTimer = null;
+  for (const id of activeAttractionOrbitIds) {
+    cellShapeById.get(id)?.classList.remove('grid-cell--tourism-orbit');
+  }
+  activeAttractionOrbitIds = new Set();
+}
+
+function updateAttractionOrbitHighlights() {
+  const nextOrbitIds = new Set();
+  const [dx, dy] = ORBIT_OFFSETS[attractionOrbitStep];
+  const attractionGridIds = new Set(popularAttractions.map((attraction) => attraction.gridId));
+  for (const id of attractionGridIds) {
+    const cell = cellById.get(id);
+    if (!cell) continue;
+    const neighborId = cellIdByPosition.get(`${cell.x + dx},${cell.y + dy}`);
+    if (neighborId) nextOrbitIds.add(neighborId);
+  }
+  for (const id of activeAttractionOrbitIds) {
+    if (!nextOrbitIds.has(id)) cellShapeById.get(id)?.classList.remove('grid-cell--tourism-orbit');
+  }
+  for (const id of nextOrbitIds) {
+    if (!activeAttractionOrbitIds.has(id)) cellShapeById.get(id)?.classList.add('grid-cell--tourism-orbit');
+  }
+  activeAttractionOrbitIds = nextOrbitIds;
+}
+
+function startAttractionOrbit() {
+  stopAttractionOrbit();
+  if (!showPopularAttractions || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  attractionOrbitStep = 0;
+  updateAttractionOrbitHighlights();
+  attractionOrbitTimer = setInterval(() => {
+    attractionOrbitStep = (attractionOrbitStep + 1) % ORBIT_OFFSETS.length;
+    updateAttractionOrbitHighlights();
+  }, 180);
+}
+
 function updatePopularAttractionMarkers() {
   if (!gridMapSvg || !gridMapGeometry) return;
+  stopAttractionOrbit();
   gridMapSvg.querySelector('.popular-attraction-markers')?.remove();
   gridMapSvg.querySelectorAll('.popular-attraction-empty-cell').forEach((shape) => shape.remove());
   if (!showPopularAttractions) {
@@ -167,6 +203,10 @@ function updatePopularAttractionMarkers() {
       emptyCell.setAttribute('vector-effect', 'non-scaling-stroke');
       emptyCell.setAttribute('pointer-events', 'none');
       gridMapSvg.append(emptyCell);
+      const emptyCellData = { id: attraction.gridId, x, y };
+      cellById.set(attraction.gridId, emptyCellData);
+      cellIdByPosition.set(`${x},${y}`, attraction.gridId);
+      cellShapeById.set(attraction.gridId, emptyCell);
       existingCells.add(attraction.gridId);
     }
     const entries = attractionsByCell.get(attraction.gridId) ?? [];
@@ -213,6 +253,7 @@ function updatePopularAttractionMarkers() {
     });
   }
   gridMapSvg.append(markers);
+  startAttractionOrbit();
 }
 
 function updateGridLabels() {
@@ -220,7 +261,7 @@ function updateGridLabels() {
   document.querySelector('#cluster-grid-count').textContent = countFormat.format(gridCellCount) + '개 격자';
   document.querySelector('#cluster-average-label').textContent = populationGridData.days + '일 평균';
   document.querySelector('#cluster-date').textContent = formatDate(populationGridData.latestDate);
-  document.querySelector('#cluster-map-method').textContent = '04시·14시 월평균 상위 20%와 인접 격자 평균';
+  document.querySelector('#cluster-map-method').textContent = '\u0030\u0034\uC2DC \uC219\uBC15 LISA HH \u00B7 \u0031\u0034\uC2DC \uAD00\uAD11 LISA HH (Local Moran\'s I)';
   document.querySelector('#cluster-map-period').textContent =
     formatDate(populationGridData.fromDate) + '~' + formatDate(populationGridData.latestDate) + ' · ' + populationGridData.days + '일 평균';
 }
@@ -365,9 +406,10 @@ async function start() {
       populationResponse.json(), hotspotResponse.json(),
       attractionsResponse.json(),
     ]);
+    if (hotspotAnalysis.populationLatestDate !== populationData.latestDate) throw new Error('LISA analysis does not match the population data date.');
     populationGridData = populationData;
     popularAttractions = Array.isArray(attractionsData.attractions) ? attractionsData.attractions : [];
-    buildGridMap();
+    buildGridMap(hotspotAnalysis);
     updateGridLabels();
     renderHotspotRegions(hotspotAnalysis);
   } catch (error) {

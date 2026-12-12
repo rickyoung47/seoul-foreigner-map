@@ -30,3 +30,6 @@
 .cluster-page .grid-cell--region-highlight{stroke:#f59e0b;stroke-width:1.4;filter:brightness(1.16)}
 @media(max-width:700px){.hotspot-region-button{grid-template-columns:minmax(0,1fr) auto;padding:8px}.hotspot-region-name strong{font-size:9px}.hotspot-region-attractions{font-size:8px}.cluster-popular-switch{gap:4px;padding:3px 5px;font-size:7px}}
 @media(max-width:700px){.hotspot-regions{margin-top:12px;padding:13px 11px 14px;border-radius:12px}.hotspot-regions__header h2{font-size:12px}.hotspot-regions__header p{font-size:8px}.hotspot-region-list{grid-template-columns:1fr;gap:6px}.hotspot-region-list li{grid-template-columns:24px minmax(0,1fr) auto;padding:8px}.hotspot-region-list strong,.hotspot-region-list span{font-size:9px}}
+
+.grid-cell--tourism-orbit{stroke:#ffe483;stroke-width:1.55;filter:drop-shadow(0 0 2.7px #ffcf54)}
+@media(prefers-reduced-motion:reduce){.grid-cell--tourism-orbit{filter:none;transition:none}}
