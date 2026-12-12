@@ -1,6 +1,6 @@
 .grid-district-modal-layer{position:fixed;inset:0;z-index:10000;pointer-events:none}
 .grid-district-modal-layer[hidden],.grid-district-popup[hidden],.grid-district-modal-backdrop[hidden]{display:none!important}
-.grid-district-modal-backdrop{position:fixed;inset:0;z-index:0;background:rgb(15 23 42 / 38%);backdrop-filter:blur(1.5px);pointer-events:auto}
+.grid-district-modal-backdrop{position:fixed;inset:0;z-index:0;background:transparent;pointer-events:none}
 .grid-district-popup{position:fixed;z-index:1;left:12px;top:12px;width:min(340px,calc(100vw - 24px));max-height:min(72vh,440px);margin:0;overflow:hidden;border:1px solid #8da4bf;border-radius:10px;background:#fff;color:#183b68;box-shadow:0 18px 54px rgb(20 41 75 / 30%);pointer-events:auto}
 .grid-district-popup:focus{outline:3px solid rgb(24 59 104 / 28%);outline-offset:3px}
 .grid-district-popup::after{position:absolute;left:var(--grid-district-arrow-x,50%);bottom:-6px;width:10px;height:10px;border-right:1px solid #8da4bf;border-bottom:1px solid #8da4bf;background:#fff;content:"";transform:translateX(-50%) rotate(45deg)}
@@ -21,3 +21,14 @@
 .grid-district-popup__districts strong{color:#183b68;font-size:11px}
 .grid-district-popup__districts small{flex:0 0 auto;color:#52647b;font-size:10px}
 @media(max-width:600px){.grid-district-popup{width:calc(100vw - 20px);max-height:70vh;border-radius:12px}.grid-district-popup__content{max-height:70vh;padding:12px;gap:8px}.grid-district-popup__header h2{font-size:13px}.grid-district-popup__districts li{padding:8px}.grid-district-popup__districts strong{font-size:10px}}
+.grid-district-hover-tooltip{position:fixed;z-index:9999;left:8px;top:8px;width:min(280px,calc(100vw - 16px));max-height:min(46vh,300px);margin:0;padding:10px 12px;overflow:auto;border:1px solid #8da4bf;border-radius:9px;background:#fff;color:#183b68;box-shadow:0 10px 28px rgb(20 41 75 / 24%);pointer-events:none}
+.grid-district-hover-tooltip[hidden]{display:none!important}
+.grid-district-hover-tooltip::after{position:absolute;left:var(--grid-district-hover-arrow-x,50%);bottom:-6px;width:10px;height:10px;border-right:1px solid #8da4bf;border-bottom:1px solid #8da4bf;background:#fff;content:"";transform:translateX(-50%) rotate(45deg)}
+.grid-district-hover-tooltip--below::after{top:-6px;bottom:auto;border:0;border-top:1px solid #8da4bf;border-left:1px solid #8da4bf}
+.grid-district-hover-tooltip__cell{display:block;margin:0 0 7px;color:#14294b;font:600 11px 'DM Mono',monospace;overflow-wrap:anywhere}
+.grid-district-hover-tooltip__empty{margin:0;color:#64748b;font-size:10px;line-height:1.5}
+.grid-district-hover-tooltip__districts{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.grid-district-hover-tooltip__districts li{display:flex;justify-content:space-between;gap:12px;padding:5px 7px;border-radius:5px;background:#f3f7fb}
+.grid-district-hover-tooltip__districts strong{color:#183b68;font-size:10px}
+.grid-district-hover-tooltip__districts small{color:#52647b;font-size:9px}
+@media(max-width:600px){.grid-district-hover-tooltip{width:min(260px,calc(100vw - 16px));max-height:42vh;padding:9px 10px}.grid-district-hover-tooltip__districts li{padding:5px}}

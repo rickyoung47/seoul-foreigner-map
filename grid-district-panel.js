@@ -19,7 +19,7 @@ districtBackdrop.setAttribute('aria-hidden', 'true');
 const districtPopup = document.createElement('aside');
 districtPopup.className = 'grid-district-popup';
 districtPopup.setAttribute('role', 'dialog');
-districtPopup.setAttribute('aria-modal', 'true');
+districtPopup.setAttribute('aria-modal', 'false');
 districtPopup.setAttribute('aria-labelledby', 'grid-district-popup-title');
 districtPopup.setAttribute('aria-describedby', 'grid-district-popup-metric');
 districtPopup.tabIndex = -1;
@@ -41,12 +41,24 @@ districtPopup.innerHTML = `
 districtModalLayer.append(districtBackdrop, districtPopup);
 document.body.append(districtModalLayer);
 
+const districtHoverTooltip = document.createElement('div');
+districtHoverTooltip.className = 'grid-district-hover-tooltip';
+districtHoverTooltip.id = 'grid-district-hover-tooltip';
+districtHoverTooltip.setAttribute('role', 'tooltip');
+districtHoverTooltip.hidden = true;
+districtHoverTooltip.innerHTML = `
+  <strong class="grid-district-hover-tooltip__cell"></strong>
+  <p class="grid-district-hover-tooltip__empty" hidden></p>
+  <ul class="grid-district-hover-tooltip__districts"></ul>`;
+document.body.append(districtHoverTooltip);
+
 let activeMapWrap = null;
 let activeShape = null;
 let isDistrictModalOpen = false;
 let districtLookupVersion = 0;
 let scrollState = null;
-let inertState = [];
+let hoveredShape = null;
+let hoverLookupVersion = 0;
 
 const districtCloseButton = districtPopup.querySelector('.grid-district-popup__close');
 
@@ -57,9 +69,8 @@ function gridCellFromEvent(event) {
     ?? null;
 }
 
-function focusableElements() {
-  return [...districtPopup.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-    .filter((element) => !element.hidden && element.getClientRects().length > 0);
+function relatedTargetIsInside(shape, relatedTarget) {
+  return relatedTarget instanceof Node && shape.contains(relatedTarget);
 }
 
 function lockBackground() {
@@ -71,18 +82,9 @@ function lockBackground() {
   };
   document.documentElement.style.overflow = 'hidden';
   document.body.style.overflow = 'hidden';
-
-  inertState = [...document.body.children]
-    .filter((element) => element !== districtModalLayer && 'inert' in element)
-    .map((element) => ({ element, inert: element.inert }));
-  for (const entry of inertState) entry.element.inert = true;
 }
 
 function unlockBackground() {
-  for (const entry of inertState) {
-    if (entry.element.isConnected) entry.element.inert = entry.inert;
-  }
-  inertState = [];
   if (!scrollState) return;
   document.documentElement.style.overflow = scrollState.htmlOverflow;
   document.body.style.overflow = scrollState.bodyOverflow;
@@ -112,8 +114,107 @@ function positionDistrictPopup() {
   districtPopup.style.setProperty('--grid-district-arrow-x', `${Math.max(18, Math.min(popupWidth - 18, centerX - left))}px`);
 }
 
+function positionDistrictHoverTooltip() {
+  if (districtHoverTooltip.hidden || !hoveredShape?.isConnected) return;
+  const shapeRect = hoveredShape.getBoundingClientRect();
+  const tooltipWidth = districtHoverTooltip.offsetWidth;
+  const tooltipHeight = districtHoverTooltip.offsetHeight;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const centerX = shapeRect.left + shapeRect.width / 2;
+  const left = Math.max(8, Math.min(viewportWidth - tooltipWidth - 8, centerX - tooltipWidth / 2));
+  const aboveTop = shapeRect.top - tooltipHeight - 10;
+  const belowTop = shapeRect.bottom + 10;
+  const showBelow = aboveTop < 8 && belowTop + tooltipHeight <= viewportHeight - 8;
+  const top = showBelow
+    ? belowTop
+    : Math.max(8, Math.min(viewportHeight - tooltipHeight - 8, aboveTop));
+
+  districtHoverTooltip.classList.toggle('grid-district-hover-tooltip--below', showBelow);
+  districtHoverTooltip.style.left = `${left}px`;
+  districtHoverTooltip.style.top = `${top}px`;
+  districtHoverTooltip.style.setProperty('--grid-district-hover-arrow-x', `${Math.max(16, Math.min(tooltipWidth - 16, centerX - left))}px`);
+}
+
+function addHoverTooltipDescription(shape) {
+  const ids = new Set((shape.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+  ids.add(districtHoverTooltip.id);
+  shape.setAttribute('aria-describedby', [...ids].join(' '));
+}
+
+function removeHoverTooltipDescription(shape) {
+  if (!shape) return;
+  const ids = (shape.getAttribute('aria-describedby') || '')
+    .split(/\s+/)
+    .filter((id) => id && id !== districtHoverTooltip.id);
+  if (ids.length) shape.setAttribute('aria-describedby', ids.join(' '));
+  else shape.removeAttribute('aria-describedby');
+}
+
+function hideDistrictHoverTooltip(shape = null) {
+  if (shape && hoveredShape !== shape) return;
+  removeHoverTooltipDescription(hoveredShape);
+  hoveredShape = null;
+  hoverLookupVersion += 1;
+  districtHoverTooltip.hidden = true;
+  districtHoverTooltip.classList.remove('grid-district-hover-tooltip--below');
+}
+
+async function showDistrictHoverTooltip(shape) {
+  if (isDistrictModalOpen || !shape?.dataset.cell) return;
+  if (hoveredShape === shape && !districtHoverTooltip.hidden) {
+    positionDistrictHoverTooltip();
+    return;
+  }
+
+  hideDistrictHoverTooltip();
+  hoveredShape = shape;
+  const lookupVersion = ++hoverLookupVersion;
+  const cellId = shape.dataset.cell;
+  const cellLabel = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__cell');
+  const empty = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__empty');
+  const districtList = districtHoverTooltip.querySelector('.grid-district-hover-tooltip__districts');
+  cellLabel.textContent = `250m 격자 · ${cellId}`;
+  empty.hidden = false;
+  empty.textContent = '행정동 정보를 불러오는 중입니다.';
+  districtList.replaceChildren();
+  addHoverTooltipDescription(shape);
+  districtHoverTooltip.hidden = false;
+  positionDistrictHoverTooltip();
+
+  const data = await districtPanelData;
+  if (districtHoverTooltip.hidden || hoveredShape !== shape || lookupVersion !== hoverLookupVersion) return;
+  if (data.error) {
+    empty.textContent = '행정동 정보를 불러오지 못했습니다.';
+    positionDistrictHoverTooltip();
+    return;
+  }
+
+  const districts = data.cells?.[cellId] ?? [];
+  if (!districts.length) {
+    empty.textContent = '겹치는 행정동 자료가 없습니다.';
+    positionDistrictHoverTooltip();
+    return;
+  }
+
+  for (const district of districts) {
+    const nameText = Array.isArray(district) ? district[0] : district.name;
+    const sharePercent = Array.isArray(district) ? district[1] : district.sharePercent;
+    const row = document.createElement('li');
+    const name = document.createElement('strong');
+    const detail = document.createElement('small');
+    name.textContent = nameText || '행정동 정보 없음';
+    detail.textContent = `${sharePercent ?? '—'}%`;
+    row.append(name, detail);
+    districtList.append(row);
+  }
+  empty.hidden = true;
+  positionDistrictHoverTooltip();
+}
+
 function closeGridDistrictPopup({ restoreFocus = true } = {}) {
   if (!isDistrictModalOpen) return;
+  const shouldRestoreFocus = restoreFocus && districtPopup.contains(document.activeElement);
   isDistrictModalOpen = false;
   districtLookupVersion += 1;
   districtPopup.hidden = true;
@@ -124,18 +225,18 @@ function closeGridDistrictPopup({ restoreFocus = true } = {}) {
   activeMapWrap = null;
   activeShape = null;
   unlockBackground();
-  if (restoreFocus && returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
+  if (shouldRestoreFocus && returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
 }
 
 async function showGridDistrictPopup(shape, mapWrap) {
   const cellId = shape.dataset.cell;
   if (!cellId) return;
 
+  hideDistrictHoverTooltip();
   if (isDistrictModalOpen) closeGridDistrictPopup({ restoreFocus: false });
   shape.setAttribute('tabindex', '0');
   shape.setAttribute('role', 'button');
   shape.setAttribute('aria-haspopup', 'dialog');
-  shape.focus({ preventScroll: true });
   mapWrap.querySelectorAll('.grid-cell--active').forEach((cell) => cell.classList.remove('grid-cell--active'));
   shape.classList.add('grid-cell--active');
   activeMapWrap = mapWrap;
@@ -158,7 +259,6 @@ async function showGridDistrictPopup(shape, mapWrap) {
   districtPopup.hidden = false;
   lockBackground();
   positionDistrictPopup();
-  districtCloseButton.focus({ preventScroll: true });
 
   const data = await districtPanelData;
   if (!isDistrictModalOpen || lookupVersion !== districtLookupVersion) return;
@@ -189,37 +289,13 @@ async function showGridDistrictPopup(shape, mapWrap) {
 }
 
 districtCloseButton.addEventListener('click', () => closeGridDistrictPopup());
-districtBackdrop.addEventListener('click', (event) => {
-  if (event.target === districtBackdrop) closeGridDistrictPopup();
-});
 
 document.addEventListener('keydown', (event) => {
   if (!isDistrictModalOpen) return;
   if (event.key === 'Escape') {
     event.preventDefault();
     closeGridDistrictPopup();
-    return;
   }
-  if (event.key !== 'Tab') return;
-  const focusable = focusableElements();
-  if (!focusable.length) {
-    event.preventDefault();
-    districtPopup.focus();
-    return;
-  }
-  const first = focusable[0];
-  const last = focusable.at(-1);
-  if (event.shiftKey && (document.activeElement === first || !districtPopup.contains(document.activeElement))) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && (document.activeElement === last || !districtPopup.contains(document.activeElement))) {
-    event.preventDefault();
-    first.focus();
-  }
-}, true);
-
-document.addEventListener('focusin', (event) => {
-  if (isDistrictModalOpen && !districtPopup.contains(event.target)) districtCloseButton.focus({ preventScroll: true });
 }, true);
 
 function enhanceGridCells(mapWrap) {
@@ -246,10 +322,32 @@ for (const mapWrap of document.querySelectorAll('.map-card .map-wrap')) {
     const shape = gridCellFromEvent(event);
     if (shape) showGridDistrictPopup(shape, mapWrap);
   }, true);
+  mapWrap.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    const shape = gridCellFromEvent(event);
+    if (!shape || relatedTargetIsInside(shape, event.relatedTarget)) return;
+    showDistrictHoverTooltip(shape);
+  });
+  mapWrap.addEventListener('pointerout', (event) => {
+    const shape = gridCellFromEvent(event);
+    if (!shape || relatedTargetIsInside(shape, event.relatedTarget)) return;
+    hideDistrictHoverTooltip(shape);
+  });
+  mapWrap.addEventListener('focusin', (event) => {
+    const shape = gridCellFromEvent(event);
+    if (shape) showDistrictHoverTooltip(shape);
+  });
+  mapWrap.addEventListener('focusout', (event) => {
+    const shape = gridCellFromEvent(event);
+    if (shape && !relatedTargetIsInside(shape, event.relatedTarget)) hideDistrictHoverTooltip(shape);
+  });
   mapWrap.addEventListener('mapviewchange', () => {
+    hideDistrictHoverTooltip();
     if (activeMapWrap === mapWrap) closeGridDistrictPopup({ restoreFocus: false });
   });
 }
 
 window.addEventListener('resize', positionDistrictPopup);
 window.addEventListener('scroll', positionDistrictPopup, true);
+window.addEventListener('resize', positionDistrictHoverTooltip);
+window.addEventListener('scroll', positionDistrictHoverTooltip, true);
