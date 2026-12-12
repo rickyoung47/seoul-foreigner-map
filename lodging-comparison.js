@@ -186,12 +186,14 @@ function buildActivationMap(rows, svg, layout, fragment) {
     : [];
   const ratioAverage = validRatios.length ? mean(validRatios.map((row) => row.lodgingNightRatio)) : null;
   const ratioMaximum = validRatios.length ? Math.max(...validRatios.map((row) => row.lodgingNightRatio)) : 0;
+  const averageNightPopulation = mean(values.map((row) => row.night));
   const activeCount = ratioAverage == null ? 0
-    : validRatios.filter((row) => row.lodgingNightRatio >= ratioAverage).length;
+    : validRatios.filter((row) => row.night > averageNightPopulation && row.lodgingNightRatio >= ratioAverage).length;
   gridShapes = new Map();
   for (const row of values) {
     const lodgingNightRatio = row.night > 0 ? row.density / row.night : null;
-    const active = ratioAverage != null && lodgingNightRatio != null && lodgingNightRatio >= ratioAverage;
+    const active = ratioAverage != null && lodgingNightRatio != null
+      && row.night > averageNightPopulation && lodgingNightRatio >= ratioAverage;
     const count = selectedCounts(row);
     const shape = document.createElementNS(svg.namespaceURI, 'rect');
     shape.setAttribute('class', active ? 'grid-cell grid-cell--correlation-high' : 'grid-cell');
@@ -217,9 +219,9 @@ function buildActivationMap(rows, svg, layout, fragment) {
     '한옥체험업 ' + valueFormat.format(hanokAverage) + '곳',
   ].join(' · ');
   document.querySelector('#lodging-map-unit').textContent =
-    numberFormat.format(activeCount) + '개 격자에서 숙박업/야간인구 비율이 전체 유효 격자 평균 이상입니다.';
+    numberFormat.format(activeCount) + '개 격자에서 야간인구와 숙박업/야간인구 비율이 각각 평균 초과·이상입니다.';
   document.querySelector('#lodging-map-note').textContent =
-    '진한 파랑일수록 비율이 높습니다. 야간인구가 0인 격자는 비율 계산에서 제외합니다.';
+    '야간인구가 전체 격자 평균을 초과한 곳만 표시합니다. 진한 파랑일수록 비율이 높고, 야간인구 0인 격자는 제외합니다.';
 }
 
 function primaryDistrictName(gridId) {
@@ -268,13 +270,14 @@ function renderNightRankings(rows) {
   const categoryLabel = CATEGORY_LABELS[selectedRankingType];
   document.querySelector('#lodging-ratio-title').textContent = `야간인구 대비 ${categoryLabel} 비율 상위 10개 격자`;
   document.querySelector('#lodging-ratio-subtitle').textContent =
-    `${categoryLabel} 개수 ÷ 야간인구 · 야간인구가 0인 격자는 비율에서 제외`;
+    `${categoryLabel} 개수 ÷ 야간인구 · 야간인구가 전체 평균을 초과한 격자만 · 야간인구 0인 격자는 제외`;
   document.querySelector('#lodging-night-high-low-title').textContent =
     `야간인구는 평균 이상, ${categoryLabel} 개수는 평균 이하인 격자`;
   document.querySelector('#lodging-night-high-low-note').textContent = `${categoryLabel} 격자 평균 이하`;
 
   const ratioList = document.querySelector('#lodging-ratio-list');
-  const ratioRows = rows.filter((row) => row.night > 0)
+  const nightAverage = mean(rows.map((row) => row.night));
+  const ratioRows = rows.filter((row) => row.night > nightAverage && row.night > 0)
     .map((row) => ({ ...row, ratio: (Number(row[selectedRankingType]) || 0) / row.night }))
     .sort((a, b) => b.ratio - a.ratio || a.id.localeCompare(b.id, 'ko'))
     .slice(0, 10);
@@ -287,7 +290,6 @@ function renderNightRankings(rows) {
     )));
   }
 
-  const nightAverage = mean(rows.map((row) => row.night));
   const lodgingAverage = mean(rows.map((row) => Number(row[selectedRankingType]) || 0));
   const matchingRows = rows.filter((row) => row.night >= nightAverage
     && (Number(row[selectedRankingType]) || 0) <= lodgingAverage)
@@ -356,7 +358,7 @@ function updateMap() {
   svg.setAttribute('role', 'group');
   svg.setAttribute('aria-label', currentView === 'density'
     ? '선택한 숙박업 종류의 격자별 밀도 지도'
-    : '선택 숙박업 개수를 야간인구로 나눈 비율 지도. 전체 격자 평균 이상만 파란색으로 표시');
+    : '야간인구가 전체 평균을 초과하고 선택 숙박업 개수 대비 야간인구 비율이 평균 이상인 격자 지도');
   const fragment = document.createDocumentFragment();
   if (currentView === 'density') buildDensityMap(rows, svg, layout, fragment);
   else buildActivationMap(rows, svg, layout, fragment);
@@ -379,7 +381,7 @@ function setView(view) {
   mapElement.setAttribute('aria-labelledby', tab.id);
   mapElement.setAttribute('aria-label', view === 'density'
     ? '선택한 숙박업 종류를 표시하는 서울시 격자별 밀도 지도'
-    : '선택 숙박업 개수와 야간인구의 비율이 전체 격자 평균 이상인 격자 지도');
+    : '야간인구가 평균 초과이며 선택 숙박업 개수 대비 야간인구 비율이 평균 이상인 격자 지도');
   for (const viewTab of document.querySelectorAll('[data-lodging-view]')) {
     viewTab.setAttribute('aria-selected', String(viewTab.dataset.lodgingView === view));
   }
