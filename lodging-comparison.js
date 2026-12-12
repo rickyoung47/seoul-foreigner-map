@@ -185,19 +185,22 @@ function buildActivationMap(rows, svg, layout, fragment) {
     ? values.filter((row) => row.night > 0).map((row) => ({ ...row, lodgingNightRatio: row.density / row.night }))
     : [];
   const ratioAverage = validRatios.length ? mean(validRatios.map((row) => row.lodgingNightRatio)) : null;
-  const ratioMaximum = validRatios.length ? Math.max(...validRatios.map((row) => row.lodgingNightRatio)) : 0;
   const averageNightPopulation = mean(values.map((row) => row.night));
-  const activeCount = ratioAverage == null ? 0
-    : validRatios.filter((row) => row.night > averageNightPopulation && row.lodgingNightRatio >= ratioAverage).length;
+  const qualifyingRatios = ratioAverage == null ? [] : validRatios.filter((row) =>
+    row.night > averageNightPopulation && row.lodgingNightRatio >= ratioAverage);
+  const qualifyingIds = new Set(qualifyingRatios.map((row) => row.id));
+  const qualifyingMaximum = qualifyingRatios.length
+    ? Math.max(...qualifyingRatios.map((row) => row.lodgingNightRatio))
+    : 0;
+  const activeCount = qualifyingRatios.length;
   gridShapes = new Map();
   for (const row of values) {
     const lodgingNightRatio = row.night > 0 ? row.density / row.night : null;
-    const active = ratioAverage != null && lodgingNightRatio != null
-      && row.night > averageNightPopulation && lodgingNightRatio >= ratioAverage;
+    const active = qualifyingIds.has(row.id);
     const count = selectedCounts(row);
     const shape = document.createElementNS(svg.namespaceURI, 'rect');
     shape.setAttribute('class', active ? 'grid-cell grid-cell--correlation-high' : 'grid-cell');
-    shape.setAttribute('fill', active ? activationFill(lodgingNightRatio, ratioAverage, ratioMaximum) : '#f3f4f6');
+    shape.setAttribute('fill', active ? activationFill(lodgingNightRatio, ratioAverage, qualifyingMaximum) : '#f3f4f6');
     shape.dataset.cell = row.id;
     setCellGeometry(shape, row, layout);
     const title = document.createElementNS(svg.namespaceURI, 'title');
@@ -221,7 +224,7 @@ function buildActivationMap(rows, svg, layout, fragment) {
   document.querySelector('#lodging-map-unit').textContent =
     numberFormat.format(activeCount) + '개 격자에서 야간인구와 숙박업/야간인구 비율이 각각 평균 초과·이상입니다.';
   document.querySelector('#lodging-map-note').textContent =
-    '야간인구가 전체 격자 평균을 초과한 곳만 표시합니다. 진한 파랑일수록 비율이 높고, 야간인구 0인 격자는 제외합니다.';
+    '두 조건을 만족하는 격자 중 숙박업/야간인구 비율이 높을수록 진합니다. 야간인구 0인 격자는 제외합니다.';
 }
 
 function primaryDistrictName(gridId) {
