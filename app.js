@@ -4,8 +4,20 @@ const playButton = document.querySelector('#play-toggle');
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const CELL_SIZE = 25;
 let populationData = null;
+let lisaData = null;
 let cells = [];
 let timer = null;
+let orbitTimer = null;
+let orbitStep = 0;
+let activeHotspotIds = new Set();
+let activeOrbitIds = new Set();
+let cellById = new Map();
+let cellIdByPosition = new Map();
+let cellShapeById = new Map();
+const ORBIT_OFFSETS = [
+  [0, CELL_SIZE], [CELL_SIZE, CELL_SIZE], [CELL_SIZE, 0], [CELL_SIZE, -CELL_SIZE],
+  [0, -CELL_SIZE], [-CELL_SIZE, -CELL_SIZE], [-CELL_SIZE, 0], [-CELL_SIZE, CELL_SIZE],
+];
 
 function gridPosition(cellId) {
   const match = String(cellId).trim().match(/^.{2}(\d{4})(\d{4})$/u);
@@ -19,6 +31,9 @@ function buildMap() {
     .map((cell) => ({ ...cell, x: cell.position[0], y: cell.position[1] }));
 
   if (!cells.length) throw new Error('250m 격자 자료가 비어 있습니다.');
+
+  cellById = new Map(cells.map((cell) => [cell.id, cell]));
+  cellIdByPosition = new Map(cells.map((cell) => [`${cell.x},${cell.y}`, cell.id]));
 
   const minX = Math.min(...cells.map((cell) => cell.x));
   const maxX = Math.max(...cells.map((cell) => cell.x + CELL_SIZE));
@@ -56,6 +71,7 @@ function buildMap() {
   }
 
   map.replaceChildren(svg);
+  cellShapeById = new Map([...svg.querySelectorAll('.grid-cell')].map((shape) => [shape.dataset.cell, shape]));
   document.querySelector('#cell-count').textContent = `${numberFormat.format(cells.length)}개 격자`;
 }
 
@@ -81,6 +97,7 @@ function render() {
   if (!populationData) return;
   const hour = Number(slider.value);
   const colors = quantileColors(hour);
+  renderLisaHotspots(hour);
   document.querySelector('#selected-hour').textContent = `${String(hour).padStart(2, '0')}:00`;
   slider.style.setProperty('--progress', `${hour / 23 * 100}%`);
 
@@ -88,10 +105,49 @@ function render() {
     const value = populationData.cells[shape.dataset.cell]?.[hour];
     shape.setAttribute('fill', colors.get(shape.dataset.cell) || '#f5f8fc');
     const metric = '생활인구 ' + (Number.isFinite(value) ? numberFormat.format(value) + '명' : '자료 없음');
-    shape.dataset.popupMetric = metric;
-    shape.setAttribute('aria-label', metric);
-    shape.querySelector('title').textContent = metric;
+    const popupMetric = activeHotspotIds.has(shape.dataset.cell)
+      ? `${metric} \u00b7 LISA \uACE0\uBC00\uB3C4 \uD56B\uC2A4\uD31F`
+      : metric;
+    shape.dataset.popupMetric = popupMetric;
+    shape.setAttribute('aria-label', popupMetric);
+    shape.querySelector('title').textContent = popupMetric;
   }
+}
+
+function updateOrbitHighlights() {
+  const nextOrbitIds = new Set();
+  const [dx, dy] = ORBIT_OFFSETS[orbitStep];
+  for (const hotspotId of activeHotspotIds) {
+    const hotspot = cellById.get(hotspotId);
+    if (!hotspot) continue;
+    const neighborId = cellIdByPosition.get(`${hotspot.x + dx},${hotspot.y + dy}`);
+    if (neighborId) nextOrbitIds.add(neighborId);
+  }
+  for (const id of activeOrbitIds) {
+    if (!nextOrbitIds.has(id)) cellShapeById.get(id)?.classList.remove('grid-cell--lisa-orbit');
+  }
+  for (const id of nextOrbitIds) {
+    if (!activeOrbitIds.has(id)) cellShapeById.get(id)?.classList.add('grid-cell--lisa-orbit');
+  }
+  activeOrbitIds = nextOrbitIds;
+}
+
+function renderLisaHotspots(hour) {
+  if (orbitTimer) clearInterval(orbitTimer);
+  orbitTimer = null;
+  for (const id of activeHotspotIds) cellShapeById.get(id)?.classList.remove('grid-cell--lisa-hotspot');
+  for (const id of activeOrbitIds) cellShapeById.get(id)?.classList.remove('grid-cell--lisa-orbit');
+  activeOrbitIds = new Set();
+  activeHotspotIds = new Set(lisaData?.hours?.[String(hour)] ?? []);
+  for (const id of activeHotspotIds) cellShapeById.get(id)?.classList.add('grid-cell--lisa-hotspot');
+
+  orbitStep = 0;
+  if (!activeHotspotIds.size || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  updateOrbitHighlights();
+  orbitTimer = setInterval(() => {
+    orbitStep = (orbitStep + 1) % ORBIT_OFFSETS.length;
+    updateOrbitHighlights();
+  }, 180);
 }
 
 function stop() {
@@ -116,7 +172,7 @@ function togglePlayback() {
     slider.value = String(nextHour);
     render();
     if (nextHour >= 23) stop();
-  }, 450);
+  }, 900);
 }
 
 slider.addEventListener('input', () => { stop(); render(); });
@@ -124,14 +180,21 @@ playButton.addEventListener('click', togglePlayback);
 
 async function start() {
   try {
-    const response = await fetch('data/population-grid.json', { cache: 'no-store' });
+    const [response, lisaResponse] = await Promise.all([
+      fetch('data/population-grid.json', { cache: 'no-store' }),
+      fetch('data/population-lisa-hotspots.json', { cache: 'no-store' }),
+    ]);
     if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
     populationData = await response.json();
+    if (!lisaResponse.ok) throw new Error('LISA hotspot data could not be loaded.');
+    lisaData = await lisaResponse.json();
+    if (lisaData.populationLatestDate !== populationData.latestDate) throw new Error('LISA hotspot data does not match the population data date.');
     window.populationGridData = populationData;
     window.dispatchEvent(new CustomEvent('populationgridready', { detail: populationData }));
     buildMap();
+    document.querySelector('#map-message').textContent = '\uB178\uB780 \uD14C\uB450\uB9AC: \uD574\uB2F9 \uC2DC\uAC04\uB300 LISA \uACE0\uBC00\uB3C4 \uD56B\uC2A4\uD31F \u00B7 \uC8FC\uBCC0 \uACA9\uC790\uB97C \uC2DC\uACC4\uBC29\uD5A5\uC73C\uB85C \uAC15\uC870';
     document.querySelector('#data-date').textContent = `${formatDate(populationData.latestDate)} 기준`;
-    document.querySelector('#map-message').textContent = `${populationData.days}일 평균 · ${formatDate(populationData.fromDate)}–${formatDate(populationData.latestDate)}`;
+    document.querySelector('#map-message').textContent = '\uB178\uB780 \uC678\uACFD\uC120: LISA \uD56B\uC2A4\uD31F';
     render();
   } catch (error) {
     console.error(error);
