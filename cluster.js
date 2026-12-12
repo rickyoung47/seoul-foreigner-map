@@ -2,11 +2,15 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const valueFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const gridMapElement = document.querySelector('#cluster-grid-map');
+const popularTourismToggle = document.querySelector('#popular-tourism-toggle');
 const CELL_SIZE = 25;
 
 let populationGridData = null;
+let popularAttractions = [];
+let showPopularAttractions = false;
 let gridCellCount = 0;
 let gridMapSvg = null;
+let gridMapGeometry = null;
 
 function formatDate(date) {
   if (!/^\d{8}$/.test(String(date ?? ''))) return '날짜 정보 없음';
@@ -61,6 +65,7 @@ function buildGridMap() {
   const scale = Math.min(792 / (maxX - minX), 494 / (maxY - minY));
   const left = (900 - (maxX - minX) * scale) / 2;
   const top = (610 - (maxY - minY) * scale) / 2;
+  gridMapGeometry = { minX, maxY, scale, left, top };
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'seoul-grid-map');
   svg.setAttribute('viewBox', '0 0 900 610');
@@ -101,6 +106,97 @@ function buildGridMap() {
   }
   gridCellCount = cells.length;
   gridMapElement.replaceChildren(svg);
+  updatePopularAttractionMarkers();
+}
+
+function createStarPath(centerX, centerY, radius) {
+  const innerRadius = radius * 0.46;
+  return Array.from({ length: 10 }, (_, index) => {
+    const angle = -Math.PI / 2 + index * Math.PI / 5;
+    const pointRadius = index % 2 === 0 ? radius : innerRadius;
+    return `${(centerX + Math.cos(angle) * pointRadius).toFixed(2)},${(centerY + Math.sin(angle) * pointRadius).toFixed(2)}`;
+  }).join(' ');
+}
+
+function updatePopularAttractionMarkers() {
+  if (!gridMapSvg || !gridMapGeometry) return;
+  gridMapSvg.querySelector('.popular-attraction-markers')?.remove();
+  gridMapSvg.querySelectorAll('.popular-attraction-empty-cell').forEach((shape) => shape.remove());
+  if (!showPopularAttractions) {
+    gridMapSvg.setAttribute('aria-label', '서울시 250m 격자별 숙박·관광 중심지 지도');
+    return;
+  }
+  gridMapSvg.setAttribute('aria-label', '서울시 250m 격자별 숙박·관광 중심지 지도와 인기관광지 1위부터 30위 별표');
+
+  const { minX, maxY, scale, left, top } = gridMapGeometry;
+  const baseCellShapes = new Map([...gridMapSvg.querySelectorAll('.grid-cell')].map((shape) => [shape.dataset.cell, shape]));
+  const existingCells = new Set(baseCellShapes.keys());
+  const attractionsByCell = new Map();
+  for (const attraction of popularAttractions) {
+    const position = gridPosition(attraction.gridId);
+    if (!position) continue;
+    const [x, y] = position;
+    const cellWidth = CELL_SIZE * scale;
+    const cellX = left + (x - minX) * scale;
+    const cellY = top + (maxY - y - CELL_SIZE) * scale;
+    if (!existingCells.has(attraction.gridId)) {
+      const emptyCell = document.createElementNS(SVG_NS, 'rect');
+      emptyCell.setAttribute('class', 'popular-attraction-empty-cell');
+      emptyCell.setAttribute('x', cellX.toFixed(2));
+      emptyCell.setAttribute('y', cellY.toFixed(2));
+      emptyCell.setAttribute('width', cellWidth.toFixed(2));
+      emptyCell.setAttribute('height', cellWidth.toFixed(2));
+      emptyCell.setAttribute('fill', '#f5f8fc');
+      emptyCell.setAttribute('stroke', '#172b4d');
+      emptyCell.setAttribute('stroke-width', '.22');
+      emptyCell.setAttribute('vector-effect', 'non-scaling-stroke');
+      emptyCell.setAttribute('pointer-events', 'none');
+      gridMapSvg.append(emptyCell);
+      existingCells.add(attraction.gridId);
+    }
+    const entries = attractionsByCell.get(attraction.gridId) ?? [];
+    entries.push({ ...attraction, centerX: cellX + cellWidth / 2, centerY: cellY + cellWidth / 2, cellWidth });
+    attractionsByCell.set(attraction.gridId, entries);
+  }
+
+  const markers = document.createElementNS(SVG_NS, 'g');
+  markers.setAttribute('class', 'popular-attraction-markers');
+  markers.setAttribute('aria-label', '인기관광지 1위부터 30위 위치');
+  for (const entries of attractionsByCell.values()) {
+    const columns = Math.ceil(Math.sqrt(entries.length));
+    const rows = Math.ceil(entries.length / columns);
+    const slotWidth = entries[0].cellWidth / columns;
+    const slotHeight = entries[0].cellWidth / rows;
+    const radius = Math.max(0.65, Math.min(slotWidth, slotHeight) * 0.43);
+    entries.forEach((attraction, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const centerX = attraction.centerX - attraction.cellWidth / 2 + slotWidth * (column + 0.5);
+      const centerY = attraction.centerY - attraction.cellWidth / 2 + slotHeight * (row + 0.5);
+      const star = document.createElementNS(SVG_NS, 'polygon');
+      star.setAttribute('class', 'grid-cell popular-attraction-star');
+      star.setAttribute('role', 'button');
+      star.setAttribute('aria-label', `${attraction.rank}위 ${attraction.name} 관광지 격자 정보 보기`);
+      star.setAttribute('tabindex', '0');
+      star.setAttribute('points', createStarPath(centerX, centerY, radius));
+      star.dataset.cell = attraction.gridId;
+      star.dataset.popupMetric = baseCellShapes.get(attraction.gridId)?.dataset.popupMetric || `인기관광지 ${attraction.rank}위 ${attraction.name}`;
+      star.setAttribute('fill', '#050505');
+      star.setAttribute('stroke', '#fff');
+      star.setAttribute('stroke-width', '.65');
+      star.setAttribute('vector-effect', 'non-scaling-stroke');
+      const title = document.createElementNS(SVG_NS, 'title');
+      title.textContent = `${attraction.rank}위 ${attraction.name}`;
+      star.append(title);
+      star.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        star.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      });
+      markers.append(star);
+    });
+  }
+  gridMapSvg.append(markers);
 }
 
 function updateGridLabels() {
@@ -132,13 +228,29 @@ function renderHotspotRegions(analysis) {
     const rank = document.createElement('span');
     rank.className = 'hotspot-region-rank';
     rank.textContent = String(region.rank).padStart(2, '0');
+    const regionName = document.createElement('span');
+    regionName.className = 'hotspot-region-name';
     const name = document.createElement('strong');
     name.textContent = region.dominantDong || '행정동 정보 없음';
+    const regionGridIds = new Set(Array.isArray(region.gridIds) ? region.gridIds : []);
+    const includedAttractions = popularAttractions
+      .filter((attraction) => regionGridIds.has(attraction.gridId))
+      .sort((a, b) => a.rank - b.rank);
+    regionName.append(name);
+    if (includedAttractions.length) {
+      const attractionNames = document.createElement('span');
+      attractionNames.className = 'hotspot-region-attractions';
+      attractionNames.textContent = includedAttractions.map((attraction) => attraction.name).join(' · ');
+      regionName.append(attractionNames);
+    }
     const details = document.createElement('span');
     details.className = 'hotspot-region-grid-count';
     details.textContent = countFormat.format(region.gridCount) + '개 격자';
-    button.setAttribute('aria-label', String(region.rank) + '위 ' + name.textContent + ', ' + details.textContent + ' 지도에서 보기');
-    button.append(rank, name, details);
+    const attractionLabel = includedAttractions.length
+      ? ', 인기관광지 ' + includedAttractions.map((attraction) => attraction.name).join(', ')
+      : '';
+    button.setAttribute('aria-label', String(region.rank) + '위 ' + name.textContent + attractionLabel + ', ' + details.textContent + ' 지도에서 보기');
+    button.append(rank, regionName, details);
     button.addEventListener('click', () => focusRegion(region, button));
     item.append(button);
     list.append(item);
@@ -194,15 +306,18 @@ function focusRegion(region, selectedButton) {
 
 async function start() {
   try {
-    const [populationResponse, hotspotResponse] = await Promise.all([
+    const [populationResponse, hotspotResponse, attractionsResponse] = await Promise.all([
       fetch('data/population-grid.json', { cache: 'no-store' }),
       fetch('data/hotspot_analysis.json', { cache: 'no-store' }),
+      fetch('data/popular_tourist_attractions.json', { cache: 'no-store' }),
     ]);
-    if (!populationResponse.ok || !hotspotResponse.ok) throw new Error('250m 격자 또는 연결 구역 자료를 불러오지 못했습니다.');
-    const [populationData, hotspotAnalysis] = await Promise.all([
+    if (!populationResponse.ok || !hotspotResponse.ok || !attractionsResponse.ok) throw new Error('250m 격자, 연결 구역 또는 인기관광지 자료를 불러오지 못했습니다.');
+    const [populationData, hotspotAnalysis, attractionsData] = await Promise.all([
       populationResponse.json(), hotspotResponse.json(),
+      attractionsResponse.json(),
     ]);
     populationGridData = populationData;
+    popularAttractions = Array.isArray(attractionsData.attractions) ? attractionsData.attractions : [];
     buildGridMap();
     updateGridLabels();
     renderHotspotRegions(hotspotAnalysis);
@@ -215,5 +330,11 @@ async function start() {
     document.querySelector('#hotspot-region-empty').hidden = false;
   }
 }
+
+popularTourismToggle.addEventListener('click', () => {
+  showPopularAttractions = popularTourismToggle.getAttribute('aria-checked') !== 'true';
+  popularTourismToggle.setAttribute('aria-checked', String(showPopularAttractions));
+  updatePopularAttractionMarkers();
+});
 
 start();
