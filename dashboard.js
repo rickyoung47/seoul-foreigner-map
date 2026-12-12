@@ -14,7 +14,8 @@ const lodgingCategories = {
 let dashboardPopulation = null;
 let dashboardDistricts = null;
 let dashboardAccommodation = null;
-let dashboardSelectedLodging = 'tourism';
+let dashboardRegionAnalysis = null;
+let dashboardSelectedLodging = 'all';
 
 function primaryDistrict(cellId) {
   const first = dashboardDistricts?.cells?.[cellId]?.[0];
@@ -302,7 +303,7 @@ function lodgingRows() {
   }).filter(Boolean);
 }
 
-function renderLodgingRankings() {
+function renderLegacyLodgingRankings() {
   const category = lodgingCategories[dashboardSelectedLodging];
   const rows = lodgingRows();
   const nightAverage = average(rows.map((row) => row.night));
@@ -330,6 +331,33 @@ function renderLodgingRankings() {
     highNightRows,
     (row) => primaryDistrict(row.id),
     (row) => `야간인구 ${dashboardPeople.format(row.night)}명 · ${dashboardNumber.format(row[category.key])}곳`,
+  );
+}
+
+function renderLodgingRankings() {
+  const category = lodgingCategories[dashboardSelectedLodging];
+  const regions = dashboardRegionAnalysis?.types?.[dashboardSelectedLodging];
+  const activeRows = regions?.activationRegions ?? [];
+  const shortageRows = regions?.shortageRegions ?? [];
+  document.querySelector('#dashboard-ratio-title').textContent = '활성화 지역';
+  document.querySelector('#dashboard-ratio-note').textContent = `${category.label} LISA와 3페이지 숙박 중심지 LISA가 겹치는 연결 구역 · 숙박업 수 ÷ 야간인구 순`;
+  renderList(
+    document.querySelector('#dashboard-ratio-list'),
+    activeRows,
+    (region) => region.name,
+    (region) => `${dashboardRatio.format(region.ratio)}곳/명 · 숙박업 ${dashboardNumber.format(region.totalCount)}곳 / 야간인구 ${dashboardPeople.format(region.totalNight)}명 · ${region.gridCount}격자`,
+    { limit: Infinity, getKey: (region) => region.gridIds.join('|') },
+  );
+
+  document.querySelector('#dashboard-high-night-title').textContent = '숙박업 부족 지역';
+  document.querySelector('#dashboard-high-night-note').textContent = `${category.label} 밀도 LISA에는 들지 않은 숙박 중심지 LISA 격자의 연결 구역`;
+  document.querySelector('#dashboard-high-night-count').textContent = `${dashboardNumber.format(shortageRows.length)}개 연결 구역`;
+  renderList(
+    document.querySelector('#dashboard-high-night-list'),
+    shortageRows,
+    (region) => region.name,
+    (region) => `${dashboardRatio.format(region.ratio)}곳/명 · 숙박업 ${dashboardNumber.format(region.totalCount)}곳 / 야간인구 ${dashboardPeople.format(region.totalNight)}명 · ${region.gridCount}격자`,
+    { limit: Infinity, getKey: (region) => region.gridIds.join('|') },
   );
 }
 
@@ -362,14 +390,16 @@ async function loadDashboard() {
       'data/hotspot_analysis.json',
       'data/popular_tourist_attractions.json',
       'data/accommodation-density-grid.json',
+      'data/lodging-lisa-regions.json',
     ];
     const responses = await Promise.all(paths.map((path) => fetch(path, { cache: 'no-store' })));
     const failedPath = paths[responses.findIndex((response) => !response.ok)];
     if (failedPath) throw new Error(`대시보드 자료를 불러오지 못했습니다: ${failedPath}`);
-    const [population, districts, hotspots, attractions, accommodation] = await Promise.all(responses.map((response) => response.json()));
+    const [population, districts, hotspots, attractions, accommodation, regionAnalysis] = await Promise.all(responses.map((response) => response.json()));
     dashboardPopulation = population;
     dashboardDistricts = districts;
     dashboardAccommodation = accommodation;
+    dashboardRegionAnalysis = regionAnalysis;
     renderPopulationDifference();
     renderAccommodationComparison();
     renderHotspotRegions(hotspots, attractions);
