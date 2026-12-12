@@ -59,15 +59,16 @@ function buildMap() {
   document.querySelector('#cell-count').textContent = `${numberFormat.format(cells.length)}개 격자`;
 }
 
-function colorFor(value, min, max) {
-  if (!Number.isFinite(value)) return '#f5f8fc';
-  const ratio = max === min ? 0.5 : Math.max(0, Math.min(1, (value - min) / (max - min)));
-  const stops = [[249, 251, 254], [218, 230, 244], [111, 147, 191], [24, 59, 103]];
-  const scaled = ratio * (stops.length - 1);
-  const index = Math.min(stops.length - 2, Math.floor(scaled));
-  const blend = scaled - index;
-  const rgb = stops[index].map((channel, i) => Math.round(channel + (stops[index + 1][i] - channel) * blend));
-  return `rgb(${rgb.join(',')})`;
+function quantileColors(hour) {
+  const palette = ['#f9fbfe', '#e5edf6', '#cbd9e9', '#a9bfd8', '#809fbe', '#527ba5', '#183b67'];
+  const ordered = cells.filter((cell) => Number.isFinite(cell.values[hour]))
+    .sort((a, b) => a.values[hour] - b.values[hour] || a.id.localeCompare(b.id, 'ko'));
+  const colors = new Map();
+  ordered.forEach((cell, index) => {
+    const quantile = Math.min(palette.length - 1, Math.floor(index * palette.length / ordered.length));
+    colors.set(cell.id, palette[quantile]);
+  });
+  return colors;
 }
 
 function formatDate(date) {
@@ -77,17 +78,14 @@ function formatDate(date) {
 function render() {
   if (!populationData) return;
   const hour = Number(slider.value);
-  const values = cells.map((cell) => cell.values[hour]).filter(Number.isFinite);
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 1;
+  const colors = quantileColors(hour);
   document.querySelector('#selected-hour').textContent = `${String(hour).padStart(2, '0')}:00`;
   slider.style.setProperty('--progress', `${hour / 23 * 100}%`);
 
   for (const shape of map.querySelectorAll('.grid-cell')) {
     const value = populationData.cells[shape.dataset.cell]?.[hour];
-    shape.setAttribute('fill', colorFor(value, min, max));
-    const period = hour <= 8 || hour >= 19 ? '야간인구' : '주간인구';
-    const metric = period + ' ' + (Number.isFinite(value) ? numberFormat.format(value) + '명' : '자료 없음');
+    shape.setAttribute('fill', colors.get(shape.dataset.cell) || '#f5f8fc');
+    const metric = '생활인구 ' + (Number.isFinite(value) ? numberFormat.format(value) + '명' : '자료 없음');
     shape.dataset.popupMetric = metric;
     shape.setAttribute('aria-label', metric);
     shape.querySelector('title').textContent = metric;
@@ -127,6 +125,8 @@ async function start() {
     const response = await fetch('data/population-grid.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
     populationData = await response.json();
+    window.populationGridData = populationData;
+    window.dispatchEvent(new CustomEvent('populationgridready', { detail: populationData }));
     buildMap();
     document.querySelector('#data-date').textContent = `${formatDate(populationData.latestDate)} 기준`;
     document.querySelector('#map-message').textContent = `${populationData.days}일 평균 · ${formatDate(populationData.fromDate)}–${formatDate(populationData.latestDate)}`;

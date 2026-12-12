@@ -15,7 +15,7 @@ const pageNavigation = [
   { file: 'compare.html', number: '02', label: '숙박·관광 비교' },
   { file: 'cluster.html', number: '03', label: '중심지 분석' },
   { file: 'lodging.html', number: '04', label: '숙박업 분포 비교' },
-  { file: 'next.html', number: '05', label: '빈 지도' },
+  { file: 'next.html', number: '05', label: '대시보드' },
 ];
 const currentFile = window.location.pathname.split('/').filter(Boolean).at(-1) || 'index.html';
 
