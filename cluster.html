@@ -8,19 +8,17 @@
     <title>숙박과 관광 중심지는 어디일까</title>
     <link rel="stylesheet" href="styles.css?v=9" />
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
+    <link rel="stylesheet" href="hotspot-analysis.css?v=1" />
   </head>
   <body class="cluster-page">
     <main class="page">
       <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span id="cluster-average-label">최근 7개 제공일 평균</span><b id="cluster-date">분석 중</b></div></header>
-            <nav class="all-pages-nav" aria-label="전체 페이지">
+                  <nav class="all-pages-nav" aria-label="전체 페이지">
         <a href="index.html"><span>01</span><strong>생활인구</strong></a>
         <a href="compare.html"><span>02</span><strong>숙박·관광 비교</strong></a>
         <a href="cluster.html" aria-current="page"><span>03</span><strong>중심지 분석</strong></a>
-        <a href="lodging.html"><span>04</span><strong>관광숙박업</strong></a>
-        <a href="lodging-activation.html"><span>05</span><strong>활성화지역 (관광숙박업)</strong></a>
-        <a href="homestay.html"><span>06</span><strong>도시민박업 밀도</strong></a>
-        <a href="hanok.html"><span>07</span><strong>활성화지역 (도시민박업)</strong></a>
-        <a href="next.html"><span>08</span><strong>빈 지도</strong></a>
+        <a href="lodging.html"><span>04</span><strong>숙박업 분포 비교</strong></a>
+        <a href="next.html"><span>05</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" aria-labelledby="question">
         <div class="question-block"><p class="eyebrow">공간 군집 · 고-고 지역</p><h1 id="question"><em>숙박과 관광 중심지는 어디일까</em></h1><p class="summary">인접한 지역까지 생활인구가 함께 많은 숙박·관광 집중지역입니다.</p></div>
@@ -30,13 +28,21 @@
           <div class="comparison-legend"><div><i class="legend-sleep"></i><span>숙박 중심지 · 새벽 4시</span></div><div><i class="legend-tour"></i><span>관광 중심지 · 낮 2시</span></div><div><i class="legend-both"></i><span>두 중심지 중첩</span></div></div>
           <div class="map-bottom"><span id="cluster-map-method">04시·14시 생활인구 상위 격자와 인접 격자 평균</span><span id="cluster-map-period">격자 자료 불러오는 중</span></div>
         </section>
+        <section class="hotspot-regions" aria-labelledby="hotspot-regions-title">
+          <header class="hotspot-regions__header">
+            <div><h2 id="hotspot-regions-title">연결된 중심지 구역</h2><p id="hotspot-region-note">5개 이상 격자가 8방향으로 이어진 구역</p></div>
+            <span id="hotspot-region-count">분석 중</span>
+          </header>
+          <ol id="hotspot-region-list" class="hotspot-region-list" aria-label="연결 격자가 많은 순서"></ol>
+          <p id="hotspot-region-empty" class="hotspot-regions__empty" hidden>조건을 만족하는 연결 구역이 없습니다.</p>
+        </section>
         <footer class="footnote">숙박·관광 생활인구가 많은 격자와 주변 격자가 함께 높은 지역을 표시합니다.</footer>
       </section>
     </main>
-    <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="compare.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="lodging.html" aria-label="다음 페이지: 관광숙박업소는 어디에 많을까" title="다음 페이지">→</a></nav>
-    <script src="cluster.js?v=10"></script>
+    <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="compare.html" aria-label="이전 페이지" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="lodging.html" aria-label="다음 페이지: 숙박업 분포 비교" title="다음 페이지">→</a></nav>
+    <script src="cluster.js?v=11"></script>
     <script src="map-interactions.js?v=6"></script>
     <script src="grid-district-panel.js?v=4"></script>
-    <script src="navigation.js?v=2"></script>
+    <script src="navigation.js?v=3"></script>
   </body>
 </html>

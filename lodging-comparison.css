@@ -1,0 +1,11 @@
+.lodging-comparison-meta{min-height:70px;align-items:center;gap:14px}
+.lodging-map-tabs{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.lodging-map-tabs button{min-height:32px;padding:6px 10px;border:1px solid #dbe3ed;border-radius:8px;background:#f8fafc;color:#64748b;font:500 9px 'Noto Sans KR',sans-serif;white-space:nowrap;cursor:pointer}
+.lodging-map-tabs button[aria-selected=true]{border-color:#183b68;background:#eaf1f8;color:#14294b;box-shadow:0 1px 5px #14294b12}
+.lodging-map-tabs button:focus-visible{outline:2px solid #183b68;outline-offset:2px}
+.lodging-comparison-controls{flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.lodging-comparison-controls .grid-category-controls{gap:5px}
+.lodging-comparison-page .map-card{height:min(64vh,680px);min-height:400px}
+.lodging-comparison-page .map-card .map-wrap{min-height:260px}
+.lodging-comparison-page .map-card .map-wrap svg{max-width:none}
+@media(max-width:760px){.lodging-comparison-meta{align-items:flex-start;flex-direction:column;gap:8px;padding:9px 10px}.lodging-map-tabs{width:100%;justify-content:center}.lodging-map-tabs button{flex:1;padding:6px 5px;font-size:8px}.lodging-comparison-controls{width:100%;justify-content:center;gap:6px}.lodging-comparison-controls>span{display:none}.lodging-comparison-controls .grid-category-controls{width:100%;justify-content:center;gap:5px}.lodging-comparison-controls .grid-view-switch{font-size:7px}.lodging-comparison-page .map-card{height:65vh;min-height:400px}.lodging-comparison-page .map-card .map-wrap{min-height:230px}}

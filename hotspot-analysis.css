@@ -1,0 +1,13 @@
+.hotspot-regions{width:min(100%,1050px);margin-top:18px;padding:17px 20px 19px;border:1px solid #dbe3ed;border-radius:14px;background:#fff;box-shadow:0 12px 32px #14294b0b}
+.hotspot-regions__header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hotspot-regions__header h2{margin:0;color:#14294b;font-size:14px;letter-spacing:-.03em}
+.hotspot-regions__header p{margin:5px 0 0;color:#64748b;font-size:9px}
+.hotspot-regions__header>span{flex:0 0 auto;color:#183b68;font:600 10px 'DM Mono',monospace}
+.hotspot-region-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin:0;padding:0;list-style:none;counter-reset:hotspot-region}
+.hotspot-region-list li{min-width:0;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;counter-increment:hotspot-region}
+.hotspot-region-list li::before{content:counter(hotspot-region,decimal-leading-zero);color:#7c8ba0;font:500 9px 'DM Mono',monospace}
+.hotspot-region-list strong{overflow:hidden;color:#183b68;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.hotspot-region-list span{color:#64748b;font-size:9px;white-space:nowrap}
+.hotspot-regions__empty{margin:8px 0 0;color:#64748b;font-size:10px}
+.hotspot-regions [hidden]{display:none!important}
+@media(max-width:700px){.hotspot-regions{margin-top:12px;padding:13px 11px 14px;border-radius:12px}.hotspot-regions__header h2{font-size:12px}.hotspot-regions__header p{font-size:8px}.hotspot-region-list{grid-template-columns:1fr;gap:6px}.hotspot-region-list li{grid-template-columns:24px minmax(0,1fr) auto;padding:8px}.hotspot-region-list strong,.hotspot-region-list span{font-size:9px}}

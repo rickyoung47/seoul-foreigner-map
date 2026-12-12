@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="0; url=lodging.html" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="야간 생활인구와 관광숙박업 밀도를 피어슨 상관계수와 250m 격자로 분석합니다." />
     <title>활성화지역 (관광숙박업)</title>
@@ -10,20 +11,18 @@
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
   </head>
   <body>
+    <script>window.location.replace('lodging.html');</script>
     <main class="page">
       <header class="topbar">
         <a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a>
         <div class="data-status"><i></i><span>피어슨 상관계수</span><b data-correlation-r>계산 중</b></div>
       </header>
-            <nav class="all-pages-nav" aria-label="전체 페이지">
+                  <nav class="all-pages-nav" aria-label="전체 페이지">
         <a href="index.html"><span>01</span><strong>생활인구</strong></a>
         <a href="compare.html"><span>02</span><strong>숙박·관광 비교</strong></a>
         <a href="cluster.html"><span>03</span><strong>중심지 분석</strong></a>
-        <a href="lodging.html"><span>04</span><strong>관광숙박업</strong></a>
-        <a href="lodging-activation.html" aria-current="page"><span>05</span><strong>활성화지역 (관광숙박업)</strong></a>
-        <a href="homestay.html"><span>06</span><strong>도시민박업 밀도</strong></a>
-        <a href="hanok.html"><span>07</span><strong>활성화지역 (도시민박업)</strong></a>
-        <a href="next.html"><span>08</span><strong>빈 지도</strong></a>
+        <a href="lodging.html" aria-current="page"><span>04</span><strong>숙박업 분포 비교</strong></a>
+        <a href="next.html"><span>05</span><strong>빈 지도</strong></a>
       </nav>
       <section class="hero" aria-labelledby="question">
         <div class="question-block">
@@ -49,6 +48,6 @@
     <script src="night-correlation.js?v=1"></script>
     <script src="map-interactions.js?v=6"></script>
     <script src="grid-district-panel.js?v=4"></script>
-    <script src="navigation.js?v=2"></script>
+    <script src="navigation.js?v=3"></script>
   </body>
 </html>

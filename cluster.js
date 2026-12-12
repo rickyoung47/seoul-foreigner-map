@@ -108,18 +108,49 @@ function updateGridLabels() {
     formatDate(populationGridData.fromDate) + '~' + formatDate(populationGridData.latestDate) + ' · ' + populationGridData.days + '일 평균';
 }
 
+function renderHotspotRegions(analysis) {
+  const list = document.querySelector('#hotspot-region-list');
+  const empty = document.querySelector('#hotspot-region-empty');
+  const regions = Array.isArray(analysis.regions) ? analysis.regions : [];
+  list.replaceChildren();
+  document.querySelector('#hotspot-region-count').textContent = countFormat.format(regions.length) + '개 구역';
+  document.querySelector('#hotspot-region-note').textContent =
+    '중심지 격자가 5개 이상 8방향으로 연결된 구역 · 연결 격자 수 내림차순';
+  empty.hidden = regions.length > 0;
+
+  for (const region of regions) {
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = region.dominantDong || '행정동 정보 없음';
+    const details = document.createElement('span');
+    details.textContent = countFormat.format(region.gridCount) + '개 격자';
+    item.setAttribute('aria-label', `${region.rank}위 ${name.textContent}, ${details.textContent}`);
+    item.append(name, details);
+    list.append(item);
+  }
+}
+
 async function start() {
   try {
-    const response = await fetch('data/population-grid.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error('250m 격자 생활인구 자료를 불러오지 못했습니다.');
-    populationGridData = await response.json();
+    const [populationResponse, hotspotResponse] = await Promise.all([
+      fetch('data/population-grid.json', { cache: 'no-store' }),
+      fetch('data/hotspot_analysis.json', { cache: 'no-store' }),
+    ]);
+    if (!populationResponse.ok || !hotspotResponse.ok) throw new Error('250m 격자 또는 연결 구역 자료를 불러오지 못했습니다.');
+    const [populationData, hotspotAnalysis] = await Promise.all([
+      populationResponse.json(), hotspotResponse.json(),
+    ]);
+    populationGridData = populationData;
     buildGridMap();
     updateGridLabels();
+    renderHotspotRegions(hotspotAnalysis);
   } catch (error) {
     console.error(error);
     gridMapElement.textContent = '250m 격자 자료를 불러오지 못했습니다.';
     document.querySelector('#cluster-date').textContent = '자료 연결 실패';
     document.querySelector('#cluster-map-period').textContent = '격자 생활인구 자료를 불러오지 못했습니다.';
+    document.querySelector('#hotspot-region-count').textContent = '자료 연결 실패';
+    document.querySelector('#hotspot-region-empty').hidden = false;
   }
 }
 
