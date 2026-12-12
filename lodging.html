@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
     <link rel="stylesheet" href="grid-district-modal.css?v=4" />
     <link rel="stylesheet" href="map-loading.css?v=1" />
-    <link rel="stylesheet" href="lodging-comparison.css?v=4" />
+    <link rel="stylesheet" href="lodging-comparison.css?v=6" />
   </head>
   <body class="lodging-comparison-page">
     <main class="page">
@@ -36,18 +36,21 @@
             </div>
             <div class="map-meta-controls lodging-comparison-controls">
               <span id="lodging-grid-count">격자 자료 불러오는 중</span>
-              <div class="grid-category-controls" aria-label="지도에 표시할 업종">
-                <button id="tourism-toggle" class="grid-view-switch grid-view-switch--touring" type="button" role="switch" aria-checked="true" aria-label="관광숙박업 표시">
+              <div id="grid-category-controls" class="grid-category-controls" aria-label="지도에 표시할 업종">
+                <button id="tourism-toggle" class="grid-view-switch grid-view-switch--touring" type="button" role="switch" aria-checked="true" aria-label="관광숙박업 표시" disabled>
                   <span class="grid-view-switch__track"><i></i></span><span>관광숙박업</span>
                 </button>
-                <button id="city-homestay-toggle" class="grid-view-switch grid-view-switch--sleeping" type="button" role="switch" aria-checked="true" aria-label="도시민박업 표시">
+                <button id="city-homestay-toggle" class="grid-view-switch grid-view-switch--sleeping" type="button" role="switch" aria-checked="true" aria-label="도시민박업 표시" disabled>
                   <span class="grid-view-switch__track"><i></i></span><span>도시민박업</span>
                 </button>
-                <button id="general-lodging-toggle" class="grid-view-switch grid-view-switch--general" type="button" role="switch" aria-checked="true" aria-label="일반 및 생활 숙박업 표시">
+                <button id="general-lodging-toggle" class="grid-view-switch grid-view-switch--general" type="button" role="switch" aria-checked="true" aria-label="일반 및 생활 숙박업 표시" disabled>
                   <span class="grid-view-switch__track"><i></i></span><span>일반 및 생활 숙박업</span>
                 </button>
-                <button id="hanok-toggle" class="grid-view-switch grid-view-switch--hanok" type="button" role="switch" aria-checked="true" aria-label="한옥체험업 표시">
+                <button id="hanok-toggle" class="grid-view-switch grid-view-switch--hanok" type="button" role="switch" aria-checked="true" aria-label="한옥체험업 표시" disabled>
                   <span class="grid-view-switch__track"><i></i></span><span>한옥체험업</span>
+                </button>
+                <button id="all-lodging-toggle" class="grid-view-switch grid-view-switch--all-lodging" type="button" role="switch" aria-checked="true" aria-label="모든 숙박업 종류 표시">
+                  <span class="grid-view-switch__track"><i></i></span><span>모든 숙박업 종류</span>
                 </button>
               </div>
             </div>
@@ -56,10 +59,30 @@
           <div id="lodging-density-legend" class="density-legend"><span>적음</span><i></i><span>많음</span><small>격자별 영업 중 업소 수</small></div>
           <div id="lodging-activation-legend" class="comparison-legend lodging-correlation-legend" hidden>
             <div><i class="lodging-correlation-legend__background"></i><span>조건 미충족 격자</span></div>
-            <div><i class="lodging-correlation-legend__active"></i><span>두 지표 모두 평균 초과</span></div>
-            <div class="lodging-correlation-legend__ramp"><small>낮은 상대 수준</small><i></i><small>높은 상대 수준</small></div>
+            <div><i class="lodging-correlation-legend__active"></i><span>숙박업/야간인구 비율 평균 이상</span></div>
+            <div class="lodging-correlation-legend__ramp"><small>비율 낮음</small><i></i><small>비율 높음</small></div>
           </div>
           <div class="map-bottom"><span id="lodging-map-unit">한 변 250m 격자</span><span id="lodging-map-note">더 진한 파랑일수록 격자별 숙박업소가 많습니다.</span></div>
+        </section>
+        <section id="lodging-night-rankings" class="lodging-night-rankings" hidden aria-label="야간인구 대비 숙박업 격자 순위">
+          <section class="lodging-ranking-block" aria-labelledby="lodging-ratio-title">
+            <header class="lodging-ranking-header">
+              <div><h2 id="lodging-ratio-title">야간인구 대비 숙박업 비율 상위 10개 격자</h2><p id="lodging-ratio-subtitle">숙박업 개수 ÷ 야간인구 · 야간인구가 0인 격자는 비율에서 제외</p></div>
+              <div id="lodging-ranking-tabs" class="lodging-ranking-tabs" role="group" aria-label="순위를 볼 숙박업 종류">
+                <button type="button" data-ranking-type="tourism" aria-pressed="true">관광숙박업</button>
+                <button type="button" data-ranking-type="cityHomestay" aria-pressed="false">도시민박업</button>
+                <button type="button" data-ranking-type="generalLodging" aria-pressed="false">일반 및 생활 숙박업</button>
+                <button type="button" data-ranking-type="hanok" aria-pressed="false">한옥체험업</button>
+              </div>
+            </header>
+            <ol id="lodging-ratio-list" class="lodging-ranking-list" aria-live="polite"></ol>
+          </section>
+          <section class="lodging-ranking-block" aria-labelledby="lodging-night-high-low-title">
+            <header class="lodging-ranking-header">
+              <div><h2 id="lodging-night-high-low-title">야간인구는 평균 이상, 숙박업은 평균 이하인 격자</h2><p id="lodging-night-high-low-note"></p><p id="lodging-night-high-low-count" class="lodging-ranking-count">조건에 맞는 격자 수 계산 중</p></div>
+            </header>
+            <ol id="lodging-night-high-low-list" class="lodging-ranking-list" aria-live="polite"></ol>
+          </section>
         </section>
         <footer class="footnote">자료: 서울시 관광숙박업·숙박업·한옥체험업 자료와 외국인관광도시민박업 자료 · 격자별 집계: data/accommodation-density-grid.json</footer>
       </section>
@@ -67,7 +90,7 @@
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="cluster.html" aria-label="이전 페이지: 중심지 분석" title="이전 페이지">←</a></nav>
     <nav class="page-arrows" aria-label="다음 페이지"><a href="next.html" aria-label="다음 페이지: 빈 지도" title="다음 페이지">→</a></nav>
     <script src="map-loading.js?v=1"></script>
-    <script src="lodging-comparison.js?v=5"></script>
+    <script src="lodging-comparison.js?v=7"></script>
     <script src="map-interactions.js?v=7"></script>
     <script src="grid-district-panel.js?v=8"></script>
     <script src="navigation.js?v=3"></script>
