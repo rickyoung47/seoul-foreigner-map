@@ -99,7 +99,12 @@ function attachMapInteractions(mapWrap) {
         return;
       }
       if (drag.target?.isConnected) {
-        drag.target.click();
+        drag.target.dispatchEvent(new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+        }));
+        suppressClickUntil = Date.now() + 100;
       }
     };
     svg.addEventListener('pointerup', finishDrag, true);
