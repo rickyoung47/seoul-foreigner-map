@@ -8,6 +8,7 @@ const lodgingCategories = {
   cityHomestay: { label: '도시민박업', key: 'cityHomestay' },
   generalLodging: { label: '일반 및 생활 숙박업', key: 'generalLodging' },
   hanok: { label: '한옥체험업', key: 'hanok' },
+  all: { label: '모든 숙박업 종류', key: 'total' },
 };
 
 let dashboardPopulation = null;
@@ -156,6 +157,8 @@ function lodgingRows() {
       cityHomestay: Number(counts.cityHomestay) || 0,
       generalLodging: Number(counts.generalLodging) || 0,
       hanok: Number(counts.hanok) || 0,
+      total: (Number(counts.tourism) || 0) + (Number(counts.cityHomestay) || 0)
+        + (Number(counts.generalLodging) || 0) + (Number(counts.hanok) || 0),
     };
   }).filter(Boolean);
 }
@@ -180,8 +183,8 @@ function renderLodgingRankings() {
 
   const highNightRows = rows.filter((row) => row.night >= nightAverage && row[category.key] <= lodgingAverage)
     .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'));
-  document.querySelector('#dashboard-high-night-title').textContent = `야간인구는 평균 이상, ${category.label}은 평균 이하`;
-  document.querySelector('#dashboard-high-night-note').textContent = `${category.label} 격자 평균 이하`;
+  document.querySelector('#dashboard-high-night-title').textContent = `야간인구는 평균 이상, ${category.label} 개수는 평균 이하`;
+  document.querySelector('#dashboard-high-night-note').textContent = `${category.label} 개수의 격자 평균 이하`;
   document.querySelector('#dashboard-high-night-count').textContent = `조건에 맞는 격자 총 ${dashboardNumber.format(highNightRows.length)}개`;
   renderList(
     document.querySelector('#dashboard-high-night-list'),

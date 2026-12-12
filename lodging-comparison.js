@@ -32,6 +32,7 @@ const CATEGORY_LABELS = {
   cityHomestay: '도시민박업',
   generalLodging: '일반 및 생활 숙박업',
   hanok: '한옥체험업',
+  all: '모든 숙박업 종류',
 };
 
 function parseGridPosition(cellId) {
@@ -271,6 +272,9 @@ function renderNightRankings(rows) {
   }
   rankings.hidden = false;
   const categoryLabel = CATEGORY_LABELS[selectedRankingType];
+  const rankedLodgingCount = (row) => selectedRankingType === 'all'
+    ? ['tourism', 'cityHomestay', 'generalLodging', 'hanok'].reduce((sum, key) => sum + (Number(row[key]) || 0), 0)
+    : Number(row[selectedRankingType]) || 0;
   document.querySelector('#lodging-ratio-title').textContent = `야간인구 대비 ${categoryLabel} 비율 상위 10개 격자`;
   document.querySelector('#lodging-ratio-subtitle').textContent =
     `${categoryLabel} 개수 ÷ 야간인구 · 야간인구가 전체 평균을 초과한 격자만 · 야간인구 0인 격자는 제외`;
@@ -281,7 +285,7 @@ function renderNightRankings(rows) {
   const ratioList = document.querySelector('#lodging-ratio-list');
   const nightAverage = mean(rows.map((row) => row.night));
   const ratioRows = rows.filter((row) => row.night > nightAverage && row.night > 0)
-    .map((row) => ({ ...row, ratio: (Number(row[selectedRankingType]) || 0) / row.night }))
+    .map((row) => ({ ...row, rankedLodgingCount: rankedLodgingCount(row), ratio: rankedLodgingCount(row) / row.night }))
     .sort((a, b) => b.ratio - a.ratio || a.id.localeCompare(b.id, 'ko'))
     .slice(0, 10);
   if (!ratioRows.length) appendEmptyListMessage(ratioList, '비율을 계산할 격자 자료가 없습니다.');
@@ -289,13 +293,13 @@ function renderNightRankings(rows) {
     ratioList.replaceChildren(...ratioRows.map((row, index) => makeGridRankingButton(
       row,
       index + 1,
-      `${ratioFormat.format(row.ratio)}곳/명 · ${numberFormat.format(row[selectedRankingType])}곳 / 야간인구 ${valueFormat.format(row.night)}명`,
+      `${ratioFormat.format(row.ratio)}곳/명 · ${numberFormat.format(row.rankedLodgingCount)}곳 / 야간인구 ${valueFormat.format(row.night)}명`,
     )));
   }
 
-  const lodgingAverage = mean(rows.map((row) => Number(row[selectedRankingType]) || 0));
+  const lodgingAverage = mean(rows.map((row) => rankedLodgingCount(row)));
   const matchingRows = rows.filter((row) => row.night >= nightAverage
-    && (Number(row[selectedRankingType]) || 0) <= lodgingAverage)
+    && rankedLodgingCount(row) <= lodgingAverage)
     .sort((a, b) => b.night - a.night || a.id.localeCompare(b.id, 'ko'));
   document.querySelector('#lodging-night-high-low-count').textContent =
     `조건에 맞는 격자 총 ${numberFormat.format(matchingRows.length)}개`;
@@ -306,7 +310,7 @@ function renderNightRankings(rows) {
     nightHighLowList.replaceChildren(...lowLodgingRows.map((row, index) => makeGridRankingButton(
       row,
       index + 1,
-      `야간인구 ${valueFormat.format(row.night)}명 · ${numberFormat.format(row[selectedRankingType])}곳`,
+      `야간인구 ${valueFormat.format(row.night)}명 · ${numberFormat.format(rankedLodgingCount(row))}곳`,
     )));
   }
 }
