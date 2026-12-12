@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="관광숙박업, 도시민박업, 일반 및 생활 숙박업의 격자별 분포와 야간인구가 높은 지역을 비교합니다." />
+    <meta name="description" content="관광숙박업, 도시민박업, 일반 및 생활 숙박업, 한옥체험업의 격자별 분포와 야간인구가 높은 지역을 비교합니다." />
     <title>숙박업 분포 비교</title>
     <link rel="stylesheet" href="styles.css?v=1" />
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
     <link rel="stylesheet" href="grid-district-modal.css?v=3" />
     <link rel="stylesheet" href="map-loading.css?v=1" />
-    <link rel="stylesheet" href="lodging-comparison.css?v=3" />
+    <link rel="stylesheet" href="lodging-comparison.css?v=4" />
   </head>
   <body class="lodging-comparison-page">
     <main class="page">
-      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span>관광숙박업 · 도시민박업 · 일반 및 생활 숙박업</span><b id="lodging-status">자료 불러오는 중</b></div></header>
+      <header class="topbar"><a class="brand" href="index.html">서울 <span>·</span> 외국인 방문객</a><div class="data-status"><i></i><span>관광숙박업 · 도시민박업 · 일반 및 생활 숙박업 · 한옥체험업</span><b id="lodging-status">자료 불러오는 중</b></div></header>
             <nav class="all-pages-nav" aria-label="전체 페이지">
         <a href="index.html"><span>01</span><strong>생활인구</strong></a>
         <a href="compare.html"><span>02</span><strong>숙박·관광 비교</strong></a>
@@ -46,32 +46,28 @@
                 <button id="general-lodging-toggle" class="grid-view-switch grid-view-switch--general" type="button" role="switch" aria-checked="true" aria-label="일반 및 생활 숙박업 표시">
                   <span class="grid-view-switch__track"><i></i></span><span>일반 및 생활 숙박업</span>
                 </button>
+                <button id="hanok-toggle" class="grid-view-switch grid-view-switch--hanok" type="button" role="switch" aria-checked="true" aria-label="한옥체험업 표시">
+                  <span class="grid-view-switch__track"><i></i></span><span>한옥체험업</span>
+                </button>
               </div>
             </div>
           </div>
-          <div class="map-wrap"><div id="lodging-comparison-grid-map" role="tabpanel" aria-labelledby="lodging-density-tab" tabindex="0" aria-label="관광숙박업, 도시민박업, 일반 및 생활 숙박업을 합한 서울시 격자별 업소 밀도 지도"></div></div>
+          <div class="map-wrap"><div id="lodging-comparison-grid-map" role="tabpanel" aria-labelledby="lodging-density-tab" tabindex="0" aria-label="관광숙박업, 도시민박업, 일반 및 생활 숙박업, 한옥체험업을 합한 서울시 격자별 업소 밀도 지도"></div><div id="lodging-average-summary" class="lodging-average-summary" hidden aria-live="polite" aria-label="전체 격자 평균값"></div></div>
           <div id="lodging-density-legend" class="density-legend"><span>적음</span><i></i><span>많음</span><small>격자별 영업 중 업소 수</small></div>
           <div id="lodging-activation-legend" class="comparison-legend lodging-correlation-legend" hidden>
             <div><i class="lodging-correlation-legend__background"></i><span>조건 미충족 격자</span></div>
-            <div><i class="lodging-correlation-legend__active"></i><span>두 지표 모두 중앙값 초과</span></div>
+            <div><i class="lodging-correlation-legend__active"></i><span>두 지표 모두 평균 초과</span></div>
             <div class="lodging-correlation-legend__ramp"><small>낮은 상대 수준</small><i></i><small>높은 상대 수준</small></div>
           </div>
           <div class="map-bottom"><span id="lodging-map-unit">한 변 250m 격자</span><span id="lodging-map-note">더 진한 파랑일수록 격자별 숙박업소가 많습니다.</span></div>
         </section>
-        <div id="lodging-median-summary" class="lodging-median-summary" hidden role="group" aria-label="야간인구와 숙박업 밀도 중앙값">
-          <div><span>야간인구</span><strong id="lodging-night-median">—</strong><small>명</small></div>
-          <div><span>선택 업종 합산</span><strong id="lodging-selected-median">—</strong><small>곳</small></div>
-          <div><span>관광숙박업</span><strong id="lodging-tourism-median">—</strong><small>곳</small></div>
-          <div><span>도시민박업</span><strong id="lodging-homestay-median">—</strong><small>곳</small></div>
-          <div><span>일반 및 생활 숙박업</span><strong id="lodging-general-median">—</strong><small>곳</small></div>
-        </div>
-        <footer class="footnote">자료: 서울시 관광숙박업·숙박업 자료와 외국인관광도시민박업 자료 · 격자별 집계: data/accommodation-density-grid.json</footer>
+        <footer class="footnote">자료: 서울시 관광숙박업·숙박업·한옥체험업 자료와 외국인관광도시민박업 자료 · 격자별 집계: data/accommodation-density-grid.json</footer>
       </section>
     </main>
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="cluster.html" aria-label="이전 페이지: 중심지 분석" title="이전 페이지">←</a></nav>
     <nav class="page-arrows" aria-label="다음 페이지"><a href="next.html" aria-label="다음 페이지: 빈 지도" title="다음 페이지">→</a></nav>
     <script src="map-loading.js?v=1"></script>
-    <script src="lodging-comparison.js?v=3"></script>
+    <script src="lodging-comparison.js?v=4"></script>
     <script src="map-interactions.js?v=7"></script>
     <script src="grid-district-panel.js?v=7"></script>
     <script src="navigation.js?v=3"></script>
