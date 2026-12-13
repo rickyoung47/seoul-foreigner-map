@@ -204,35 +204,28 @@ function renderAccommodationComparison() {
 function renderCoreShare(hotspotAnalysis) {
   const summary = document.querySelector('#dashboard-summary-share');
   if (!summary) return;
-  const targetDongs = new Map([
-    ['종로1·2·3·4가동', '종로 1234가동'],
-    ['역삼1동', '역삼1동'],
-    ['서교동', '서교동'],
+  const nightHighHighGridIds = Array.isArray(hotspotAnalysis.nightHighHighGridIds)
+    ? hotspotAnalysis.nightHighHighGridIds
+    : [];
+  const tourismHighHighGridIds = Array.isArray(hotspotAnalysis.tourismHighHighGridIds)
+    ? hotspotAnalysis.tourismHighHighGridIds
+    : [];
+  const overlapGridIds = Array.isArray(hotspotAnalysis.overlapGridIds)
+    ? hotspotAnalysis.overlapGridIds
+    : [];
+  const centerGridIds = new Set([
+    ...nightHighHighGridIds,
+    ...tourismHighHighGridIds,
+    ...overlapGridIds,
   ]);
-  const regions = (hotspotAnalysis.regions ?? []).filter((region) => targetDongs.has(region.dominantDong));
-  const foundDongs = new Set(regions.map((region) => region.dominantDong));
-  if ([...targetDongs.keys()].some((name) => !foundDongs.has(name))) {
-    summary.textContent = '연결된 중심지 구역의 생활인구 자료를 찾지 못했습니다.';
+  const overlappingCenters = new Set(overlapGridIds);
+  if (centerGridIds.size === 0) {
+    summary.textContent = '중심지 격자 비율을 계산하지 못했습니다.';
     return;
   }
 
-  const cellAverage = (values) => values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0) / values.length;
-  const populationCells = Object.entries(dashboardPopulation.cells ?? {})
-    .filter(([, values]) => Array.isArray(values) && values.length === 24);
-  const totalPopulation = populationCells.reduce((sum, [, values]) => sum + cellAverage(values), 0);
-  const regionGridIds = new Set(regions.flatMap((region) => region.gridIds ?? []));
-  const selectedPopulation = [...regionGridIds].reduce((sum, gridId) => {
-    const values = dashboardPopulation.cells?.[gridId];
-    return sum + (Array.isArray(values) && values.length === 24 ? cellAverage(values) : 0);
-  }, 0);
-  if (totalPopulation <= 0) {
-    summary.textContent = '전체 생활인구 합계를 계산하지 못했습니다.';
-    return;
-  }
-
-  const percentage = dashboardPercent.format(selectedPopulation / totalPopulation * 100);
-  const displayDongs = [...targetDongs.values()].join(', ');
-  summary.textContent = `${displayDongs}에 전체 생활인구(24시간 평균 생활인구의 전체 격자 합)의 ${percentage}%가 위치했습니다.`;
+  const percentage = dashboardPercent.format(overlappingCenters.size / centerGridIds.size * 100);
+  summary.textContent = `분석된 중심지 중 중첩된 중심지는 ${percentage}%에 해당합니다.`;
 }
 
 function renderHotspotRegions(analysis, attractionsData) {
