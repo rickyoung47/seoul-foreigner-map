@@ -352,7 +352,7 @@ function renderLodgingRankings() {
   const activeRows = regions?.activationRegions ?? [];
   const shortageRows = regions?.shortageRegions ?? [];
   document.querySelector('#dashboard-ratio-title').textContent = '활성화 지역';
-  document.querySelector('#dashboard-ratio-note').textContent = `${category.label} LISA와 3페이지 숙박 중심지 LISA가 겹치는 연결 구역 · 숙박업 수 ÷ 야간인구 순`;
+  document.querySelector('#dashboard-ratio-note').textContent = `국지 공간 군집 분석에서 ${category.label} 밀집 지역과 3페이지 숙박 중심지 군집이 겹치는 연결 구역 · 숙박업 수 ÷ 야간인구 순`;
   renderList(
     document.querySelector('#dashboard-ratio-list'),
     activeRows,
@@ -362,7 +362,7 @@ function renderLodgingRankings() {
   );
 
   document.querySelector('#dashboard-high-night-title').textContent = '숙박업 부족 지역';
-  document.querySelector('#dashboard-high-night-note').textContent = `${category.label} 밀도 LISA에는 들지 않은 숙박 중심지 LISA 격자의 연결 구역`;
+  document.querySelector('#dashboard-high-night-note').textContent = `${category.label} 밀집 군집에는 포함되지 않고 숙박 중심지 군집에 포함되는 격자를 연결한 구역`;
   document.querySelector('#dashboard-high-night-count').textContent = `${dashboardNumber.format(shortageRows.length)}개 연결 구역`;
   renderList(
     document.querySelector('#dashboard-high-night-list'),

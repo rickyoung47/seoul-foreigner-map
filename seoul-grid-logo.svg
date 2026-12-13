@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 53" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">서울시 격자 지도</title>
+  <style>
+    .cell { fill: #bfdbfe; animation: blue-wave 1.9s ease-in-out infinite; }
+    @keyframes blue-wave {
+      0%, 100% { fill: #bfdbfe; }
+      32% { fill: #60a5fa; }
+      52% { fill: #2563eb; }
+      70% { fill: #1e40af; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cell { animation: none; fill: #2563eb; }
+    }
+  </style>
+  <g class="cell">
+    <rect x="30.7" y="1.4" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="1.4" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="23.3" y="8.8" width="6" height="6" rx="1.1" style="animation-delay:240ms" />
+    <rect x="30.7" y="8.8" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="8.8" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="45.5" y="8.8" width="6" height="6" rx="1.1" style="animation-delay:480ms" />
+    <rect x="23.3" y="16.2" width="6" height="6" rx="1.1" style="animation-delay:240ms" />
+    <rect x="30.7" y="16.2" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="16.2" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="45.5" y="16.2" width="6" height="6" rx="1.1" style="animation-delay:480ms" />
+    <rect x="1.1" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:0ms" />
+    <rect x="8.5" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:80ms" />
+    <rect x="15.9" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:160ms" />
+    <rect x="23.3" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:240ms" />
+    <rect x="30.7" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="45.5" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:480ms" />
+    <rect x="52.9" y="23.6" width="6" height="6" rx="1.1" style="animation-delay:560ms" />
+    <rect x="8.5" y="31" width="6" height="6" rx="1.1" style="animation-delay:80ms" />
+    <rect x="15.9" y="31" width="6" height="6" rx="1.1" style="animation-delay:160ms" />
+    <rect x="23.3" y="31" width="6" height="6" rx="1.1" style="animation-delay:240ms" />
+    <rect x="30.7" y="31" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="31" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="45.5" y="31" width="6" height="6" rx="1.1" style="animation-delay:480ms" />
+    <rect x="15.9" y="38.4" width="6" height="6" rx="1.1" style="animation-delay:160ms" />
+    <rect x="23.3" y="38.4" width="6" height="6" rx="1.1" style="animation-delay:240ms" />
+    <rect x="30.7" y="38.4" width="6" height="6" rx="1.1" style="animation-delay:320ms" />
+    <rect x="38.1" y="38.4" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+    <rect x="45.5" y="38.4" width="6" height="6" rx="1.1" style="animation-delay:480ms" />
+    <rect x="38.1" y="45.8" width="6" height="6" rx="1.1" style="animation-delay:400ms" />
+  </g>
+</svg>
