@@ -6,3 +6,11 @@
 .text-highlight:hover,.text-highlight:focus-visible{background-size:100% 86%}
 @media(max-width:700px){.site-logo{width:36px;height:36px;flex-basis:36px}.site-logo img{width:32px;height:28px}}
 @media(prefers-reduced-motion:reduce){.text-highlight{transition:none}}
+
+.page-nav-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0}
+.page-nav-row>.site-logo{align-self:center}
+.page-nav-row>.all-pages-nav{flex:1 1 auto;width:auto;min-width:0;margin:0}
+.topbar-spacer{flex:1 1 auto}
+.page-arrows{top:50vh;top:50dvh}
+.dashboard-list__title.text-highlight{width:fit-content;max-width:100%}
+@media(max-width:700px){.page-nav-row{gap:7px}}

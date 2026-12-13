@@ -52,7 +52,8 @@ function renderList(list, rows, getTitle, getDetail, { limit = 10, getKey = null
     const content = document.createElement('div');
     content.className = 'dashboard-list__content';
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title';
+    title.className = 'dashboard-list__title text-highlight';
+    title.tabIndex = 0;
     title.textContent = titleText;
     const detail = document.createElement('span');
     detail.className = 'dashboard-list__detail';
@@ -115,7 +116,8 @@ function renderPopulationBarList(list, rows, options = {}) {
   for (const row of visibleRows) {
     const item = document.createElement('li');
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title';
+    title.className = 'dashboard-list__title text-highlight';
+    title.tabIndex = 0;
     title.textContent = row.district || primaryDistrict(row.id);
     const bars = document.createElement('div');
     bars.className = 'dashboard-population-bars';
@@ -257,7 +259,8 @@ function renderHotspotRegions(analysis, attractionsData) {
     const content = document.createElement('div');
     content.className = 'dashboard-list__content';
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title';
+    title.className = 'dashboard-list__title text-highlight';
+    title.tabIndex = 0;
     title.textContent = row.dominantDong || '행정동 정보 없음';
     const detail = document.createElement('span');
     detail.className = 'dashboard-list__detail';
