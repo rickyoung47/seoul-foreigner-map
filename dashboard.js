@@ -52,8 +52,7 @@ function renderList(list, rows, getTitle, getDetail, { limit = 10, getKey = null
     const content = document.createElement('div');
     content.className = 'dashboard-list__content';
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title text-highlight';
-    title.tabIndex = 0;
+    title.className = 'dashboard-list__title';
     title.textContent = titleText;
     const detail = document.createElement('span');
     detail.className = 'dashboard-list__detail';
@@ -116,8 +115,7 @@ function renderPopulationBarList(list, rows, options = {}) {
   for (const row of visibleRows) {
     const item = document.createElement('li');
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title text-highlight';
-    title.tabIndex = 0;
+    title.className = 'dashboard-list__title';
     title.textContent = row.district || primaryDistrict(row.id);
     const bars = document.createElement('div');
     bars.className = 'dashboard-population-bars';
@@ -142,8 +140,6 @@ function renderPopulationDifference() {
       return { id, day, night, difference: Math.abs(day - night) };
     })
     .sort((a, b) => b.difference - a.difference || a.id.localeCompare(b.id, 'ko'));
-  const heading = document.querySelector('#dashboard-population-title');
-  if (heading) heading.textContent = '밤과 낮의 차이가 큰 곳';
   const note = document.querySelector('#dashboard-population-note');
   if (note) note.textContent = '09–18시 주간 합계와 19–07시 야간 합계를 막대로 비교합니다.';
   renderPopulationBarList(
@@ -259,8 +255,7 @@ function renderHotspotRegions(analysis, attractionsData) {
     const content = document.createElement('div');
     content.className = 'dashboard-list__content';
     const title = document.createElement('strong');
-    title.className = 'dashboard-list__title text-highlight';
-    title.tabIndex = 0;
+    title.className = 'dashboard-list__title';
     title.textContent = row.dominantDong || '행정동 정보 없음';
     const detail = document.createElement('span');
     detail.className = 'dashboard-list__detail';
