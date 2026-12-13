@@ -196,52 +196,35 @@ function createPopulationBar(label, value, maxValue, variant) {
   return row;
 }
 
-function createPopulationBars(row, maxDay, maxNight) {
-  const bars = document.createElement('span');
-  bars.className = 'comparison-population-bars';
-  bars.append(
-    createPopulationBar('주간', row.daytimeAverage, maxDay, 'day'),
-    createPopulationBar('야간', row.dawnAverage, maxNight, 'night'),
-  );
-  return bars;
-}
-
-function createRankingButton(region, rank, { maxDay, maxNight, sharedWith = null } = {}) {
+function createRankingButton(region, rank, { metric, maxDay, maxNight, commonRegionKeys = new Set() } = {}) {
   const item = document.createElement('li');
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'comparison-region-button';
   button.dataset.regionKey = region.regionKey;
   button.setAttribute('aria-pressed', 'false');
+  const isCommon = commonRegionKeys.has(region.regionKey);
   const rankLabel = document.createElement('span');
   rankLabel.className = 'comparison-region-rank';
   rankLabel.textContent = String(rank).padStart(2, '0');
   const name = document.createElement('strong');
   name.className = 'comparison-region-name';
   name.textContent = region.district;
-  const metricText = (row) => `주간인구 ${formatAverage(row.daytimeAverage)}, 야간인구 ${formatAverage(row.dawnAverage)}`;
+  button.append(rankLabel, name);
 
-  if (sharedWith) {
-    button.classList.add('comparison-region-button--shared');
-    const content = document.createElement('span');
-    content.className = 'comparison-region-content';
-    const metrics = document.createElement('span');
-    metrics.className = 'comparison-shared-metrics';
-    for (const [label, row] of [['숙박 위주 격자', region], ['관광 위주 격자', sharedWith]]) {
-      const group = document.createElement('span');
-      group.className = 'comparison-shared-category';
-      const groupLabel = document.createElement('span');
-      groupLabel.className = 'comparison-shared-category__label';
-      groupLabel.textContent = label;
-      group.append(groupLabel, createPopulationBars(row, maxDay, maxNight));
-      metrics.append(group);
-    }
-    content.append(name, metrics);
-    button.append(rankLabel, content);
-    button.setAttribute('aria-label', `${rank}위 ${region.district}. 숙박 위주 격자 ${metricText(region)}. 관광 위주 격자 ${metricText(sharedWith)}. 지도에서 해당 지역 보기.`);
+  if (isCommon) {
+    const badge = document.createElement('span');
+    badge.className = 'comparison-region-common';
+    badge.textContent = '공통 상위 지역';
+    button.append(badge);
+    button.setAttribute('aria-label', `${rank}위 ${region.district}, 숙박·관광 공통 상위 지역. 지도에서 해당 지역 보기.`);
   } else {
-    button.append(rankLabel, name, createPopulationBars(region, maxDay, maxNight));
-    button.setAttribute('aria-label', `${rank}위 ${region.district}. ${metricText(region)}. 지도에서 해당 지역 보기.`);
+    const isDay = metric === 'day';
+    const label = isDay ? '주간' : '야간';
+    const value = isDay ? region.daytimeAverage : region.dawnAverage;
+    const maxValue = isDay ? maxDay : maxNight;
+    button.append(createPopulationBar(label, value, maxValue, metric));
+    button.setAttribute('aria-label', `${rank}위 ${region.district}, ${label}인구 ${formatAverage(value)}. 지도에서 해당 지역 보기.`);
   }
 
   button.addEventListener('click', () => focusRegion(region, button));
@@ -265,23 +248,24 @@ function renderRankings() {
   const touringTop = topRegions(touringRows);
   const maxDay = Math.max(0, ...rows.map((row) => row.daytimeAverage));
   const maxNight = Math.max(0, ...rows.map((row) => row.dawnAverage));
+  const touringRegionKeys = new Set(touringTop.map((region) => region.regionKey));
+  const commonRegionKeys = new Set(sleepingTop
+    .filter((region) => touringRegionKeys.has(region.regionKey))
+    .map((region) => region.regionKey));
   const sleepingList = document.querySelector('#comparison-sleep-list');
   const touringList = document.querySelector('#comparison-tour-list');
-  sleepingList.replaceChildren(...sleepingTop.map((region, index) => createRankingButton(region, index + 1, { maxDay, maxNight })));
-  touringList.replaceChildren(...touringTop.map((region, index) => createRankingButton(region, index + 1, { maxDay, maxNight })));
-
-  const touringByRegion = new Map(touringTop.map((region) => [region.regionKey, region]));
-  const overlapRegions = sleepingTop
-    .filter((region) => touringByRegion.has(region.regionKey))
-    .map((region) => ({ region, tourism: touringByRegion.get(region.regionKey) }));
-  const overlapList = document.querySelector('#comparison-overlap-list');
-  const overlapEmpty = document.querySelector('#comparison-overlap-empty');
-  overlapList.replaceChildren(...overlapRegions.map(({ region, tourism }, index) => createRankingButton(
-    region,
-    index + 1,
-    { maxDay, maxNight, sharedWith: tourism },
-  )));
-  overlapEmpty.hidden = overlapRegions.length > 0;
+  const renderEmpty = (message) => {
+    const item = document.createElement('li');
+    item.className = 'comparison-ranking-list__empty';
+    item.textContent = message;
+    return item;
+  };
+  sleepingList.replaceChildren(...(sleepingTop.length
+    ? sleepingTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'day', maxDay, maxNight, commonRegionKeys }))
+    : [renderEmpty('숙박 위주 격자 자료가 없습니다.')]));
+  touringList.replaceChildren(...(touringTop.length
+    ? touringTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'night', maxDay, maxNight, commonRegionKeys }))
+    : [renderEmpty('관광 위주 격자 자료가 없습니다.')]));
 }
 
 function focusRegion(region, button) {

@@ -100,6 +100,8 @@ function createPopulationBar(label, value, maxValue, tooltipLabel, variant) {
 
 function renderPopulationBarList(list, rows, options = {}) {
   const limit = options.limit ?? 10;
+  const metric = options.metric ?? 'both';
+  const commonRegionKeys = options.commonRegionKeys ?? new Set();
   const visibleRows = options.preUnique ? rows.slice(0, limit) : uniqueRegionRows(rows, limit);
   list.replaceChildren();
   if (!visibleRows.length) {
@@ -117,13 +119,22 @@ function renderPopulationBarList(list, rows, options = {}) {
     const title = document.createElement('strong');
     title.className = 'dashboard-list__title';
     title.textContent = row.district || primaryDistrict(row.id);
-    const bars = document.createElement('div');
-    bars.className = 'dashboard-population-bars';
-    bars.append(
-      createPopulationBar('주간', row.day, maxDay, options.dayTooltipLabel ?? '주간인구', 'day'),
-      createPopulationBar('야간', row.night, maxNight, options.nightTooltipLabel ?? '야간인구', 'night'),
-    );
-    item.append(title, bars);
+    if (commonRegionKeys.has(row.regionKey)) {
+      const badge = document.createElement('span');
+      badge.className = 'dashboard-list__common-badge';
+      badge.textContent = '공통 상위 지역';
+      item.append(title, badge);
+    } else {
+      const bars = document.createElement('div');
+      bars.className = 'dashboard-population-bars';
+      if (metric === 'both' || metric === 'day') {
+        bars.append(createPopulationBar('주간', row.day, maxDay, options.dayTooltipLabel ?? '주간인구', 'day'));
+      }
+      if (metric === 'both' || metric === 'night') {
+        bars.append(createPopulationBar('야간', row.night, maxNight, options.nightTooltipLabel ?? '야간인구', 'night'));
+      }
+      item.append(title, bars);
+    }
     list.append(item);
   }
 }
@@ -170,11 +181,16 @@ function renderAccommodationComparison() {
   const tourismTop = uniqueRegionRows(touring, 10);
   const sharedMaxDay = Math.max(0, ...rows.map((row) => row.day));
   const sharedMaxNight = Math.max(0, ...rows.map((row) => row.night));
+  const tourismRegionKeys = new Set(tourismTop.map((row) => row.regionKey));
+  const commonRegionKeys = new Set(lodgingTop
+    .filter((row) => tourismRegionKeys.has(row.regionKey))
+    .map((row) => row.regionKey));
   renderPopulationBarList(
     document.querySelector('#dashboard-sleep-night-list'),
     lodgingTop,
     {
       limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      metric: 'day', commonRegionKeys,
       dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
     },
   );
@@ -183,6 +199,7 @@ function renderAccommodationComparison() {
     tourismTop,
     {
       limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      metric: 'night', commonRegionKeys,
       dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
     },
   );
@@ -192,7 +209,6 @@ function renderAccommodationComparison() {
   if (summarySleep) summarySleep.textContent = lodgingTop.map((row) => row.district).join(', ');
   if (summaryTour) summaryTour.textContent = tourismTop.map((row) => row.district).join(', ');
 
-  const tourismRegionKeys = new Set(tourismTop.map((row) => row.regionKey));
   const sharedRegions = lodgingTop.filter((row) => tourismRegionKeys.has(row.regionKey));
   const sharedNames = sharedRegions.map((row) => row.district);
   const overlapSentence = document.querySelector('#dashboard-summary-overlap-sentence');
@@ -208,6 +224,7 @@ function renderAccommodationComparison() {
     sharedRegions,
     {
       limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
+      metric: 'none', commonRegionKeys,
       dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
     },
   );
