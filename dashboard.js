@@ -1,5 +1,6 @@
 const dashboardNumber = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
 const dashboardPeople = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+const dashboardPercent = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const dashboardRatio = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 const dashboardLoading = document.querySelector('#dashboard-loading');
 const dashboardLoadingStartedAt = Date.now();
@@ -198,19 +199,40 @@ function renderAccommodationComparison() {
     },
   );
 
-  const summarySleep = document.querySelector('#dashboard-summary-sleep');
-  const summaryTour = document.querySelector('#dashboard-summary-tour');
-  if (summarySleep) summarySleep.textContent = lodgingTop.map((row) => row.district).join(', ');
-  if (summaryTour) summaryTour.textContent = tourismTop.map((row) => row.district).join(', ');
+}
 
-  const sharedRegions = lodgingTop.filter((row) => tourismRegionKeys.has(row.regionKey));
-  const sharedNames = sharedRegions.map((row) => row.district);
-  const overlapSentence = document.querySelector('#dashboard-summary-overlap-sentence');
-  const overlapNames = document.querySelector('#dashboard-summary-overlap-names');
-  if (overlapSentence) {
-    overlapSentence.textContent = `숙박 상위 10곳과 관광 상위 10곳 중 겹치는 곳은 ${sharedNames.join(', ')} ${sharedNames.length}곳뿐입니다.`;
+function renderCoreShare(hotspotAnalysis) {
+  const summary = document.querySelector('#dashboard-summary-share');
+  if (!summary) return;
+  const targetDongs = new Map([
+    ['종로1·2·3·4가동', '종로 1234가동'],
+    ['역삼1동', '역삼1동'],
+    ['서교동', '서교동'],
+  ]);
+  const regions = (hotspotAnalysis.regions ?? []).filter((region) => targetDongs.has(region.dominantDong));
+  const foundDongs = new Set(regions.map((region) => region.dominantDong));
+  if ([...targetDongs.keys()].some((name) => !foundDongs.has(name))) {
+    summary.textContent = '연결된 중심지 구역의 생활인구 자료를 찾지 못했습니다.';
+    return;
   }
-  if (overlapNames) overlapNames.textContent = sharedNames.join(', ');
+
+  const cellAverage = (values) => values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0) / values.length;
+  const populationCells = Object.entries(dashboardPopulation.cells ?? {})
+    .filter(([, values]) => Array.isArray(values) && values.length === 24);
+  const totalPopulation = populationCells.reduce((sum, [, values]) => sum + cellAverage(values), 0);
+  const regionGridIds = new Set(regions.flatMap((region) => region.gridIds ?? []));
+  const selectedPopulation = [...regionGridIds].reduce((sum, gridId) => {
+    const values = dashboardPopulation.cells?.[gridId];
+    return sum + (Array.isArray(values) && values.length === 24 ? cellAverage(values) : 0);
+  }, 0);
+  if (totalPopulation <= 0) {
+    summary.textContent = '전체 생활인구 합계를 계산하지 못했습니다.';
+    return;
+  }
+
+  const percentage = dashboardPercent.format(selectedPopulation / totalPopulation * 100);
+  const displayDongs = [...targetDongs.values()].join(', ');
+  summary.textContent = `${displayDongs}에 전체 생활인구(24시간 평균 생활인구의 전체 격자 합)의 ${percentage}%가 위치했습니다.`;
 }
 
 function renderHotspotRegions(analysis, attractionsData) {
@@ -401,6 +423,7 @@ async function loadDashboard() {
     dashboardRegionAnalysis = regionAnalysis;
     renderPopulationDifference();
     renderAccommodationComparison();
+    renderCoreShare(hotspots);
     renderHotspotRegions(hotspots, attractions);
     renderLodgingRankings();
   } catch (error) {
@@ -408,12 +431,8 @@ async function loadDashboard() {
     for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
-    for (const selector of ['#dashboard-summary-sleep', '#dashboard-summary-tour', '#dashboard-summary-overlap-names']) {
-      const summary = document.querySelector(selector);
-      if (summary) summary.textContent = '요약 자료를 불러오지 못했습니다.';
-    }
-    const overlapSentence = document.querySelector('#dashboard-summary-overlap-sentence');
-    if (overlapSentence) overlapSentence.textContent = '겹치는 상위 지역을 계산하지 못했습니다.';
+    const summary = document.querySelector('#dashboard-summary-share');
+    if (summary) summary.textContent = '중심지 생활인구 비율을 계산하지 못했습니다.';
   } finally {
     const remaining = Math.max(0, 320 - (Date.now() - dashboardLoadingStartedAt));
     window.setTimeout(() => {
