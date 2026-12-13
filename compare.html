@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
     <link rel="stylesheet" href="grid-district-modal.css?v=4" />
     <link rel="stylesheet" href="map-loading.css?v=2" />
+    <link rel="stylesheet" href="comparison-rankings.css?v=1" />
       <link rel="stylesheet" href="page-transition.css?v=1" />
     <link rel="stylesheet" href="site-identity.css?v=2" />
   </head>
@@ -34,12 +35,40 @@
           <div class="comparison-legend comparison-legend--ratio" title="숙박 위주는 주간인구, 관광 위주는 야간인구가 많을수록 진합니다."><div><i class="legend-sleep"></i><span>숙박 위주</span></div><div><i class="legend-equal"></i><span>배율 1</span></div><div><i class="legend-tour"></i><span>관광 위주</span></div></div>
           <div class="map-bottom"><span id="comparison-mode-note">숙박 위주: 주간인구 · 관광 위주: 야간인구</span><span id="comparison-period">자료 불러오는 중</span></div>
         </section>
+        <section class="comparison-rankings" aria-label="숙박·관광 행정동 순위">
+          <section class="comparison-ranking-section comparison-ranking-section--shared" aria-labelledby="comparison-overlap-title">
+            <header class="comparison-ranking-header">
+              <h2 id="comparison-overlap-title">숙박과 관광이 모두 두드러지는 지역</h2>
+              <p>숙박 위주와 관광 위주 상위 20곳에 함께 포함된 행정동입니다. 각 유형의 대표 격자에서 주간·야간 인구를 비교합니다.</p>
+            </header>
+            <ol id="comparison-overlap-list" class="comparison-ranking-list comparison-ranking-list--shared" aria-live="polite"></ol>
+            <p id="comparison-overlap-empty" class="comparison-ranking-empty" hidden>두 목록에 함께 포함된 지역이 없습니다.</p>
+          </section>
+          <div class="comparison-ranking-columns">
+            <section class="comparison-ranking-section" aria-labelledby="comparison-sleep-title">
+              <header class="comparison-ranking-header">
+                <h2 id="comparison-sleep-title">숙박 위주 지역</h2>
+                <p>주간보다 야간인구가 높은 대표 격자를 지역별로 보여줍니다.</p>
+                <p class="comparison-ranking-hint">처음 5곳이 보입니다. 목록을 스크롤하면 20위까지 확인할 수 있습니다.</p>
+              </header>
+              <ol id="comparison-sleep-list" class="comparison-ranking-list comparison-ranking-list--top" tabindex="0" aria-label="숙박 위주 상위 20개 지역" aria-live="polite"></ol>
+            </section>
+            <section class="comparison-ranking-section" aria-labelledby="comparison-tour-title">
+              <header class="comparison-ranking-header">
+                <h2 id="comparison-tour-title">관광 위주 지역</h2>
+                <p>야간보다 주간인구가 높은 대표 격자를 지역별로 보여줍니다.</p>
+                <p class="comparison-ranking-hint">처음 5곳이 보입니다. 목록을 스크롤하면 20위까지 확인할 수 있습니다.</p>
+              </header>
+              <ol id="comparison-tour-list" class="comparison-ranking-list comparison-ranking-list--top" tabindex="0" aria-label="관광 위주 상위 20개 지역" aria-live="polite"></ol>
+            </section>
+          </div>
+        </section>
         <footer class="footnote">자료: 서울특별시·KT · 04시 새벽 평균 대비 14시 낮 평균 비율</footer>
       </section>
     </main>
     <nav class="page-arrows page-arrows--previous" aria-label="이전 페이지"><a href="population.html" aria-label="이전 페이지: 생활인구" title="이전 페이지">←</a></nav><nav class="page-arrows" aria-label="다음 페이지"><a href="cluster.html" aria-label="다음 페이지: 숙박과 관광 중심지" title="다음 페이지">→</a></nav>
     <script src="map-loading.js?v=2"></script>
-    <script src="compare.js?v=13"></script>
+    <script src="compare.js?v=14"></script>
     <script src="map-interactions.js?v=7"></script>
     <script src="grid-district-panel.js?v=8"></script>
     <script src="navigation.js?v=7"></script>
