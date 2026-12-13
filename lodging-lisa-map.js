@@ -174,12 +174,12 @@ function buildOverlapMap(rows, svg, layout, fragment, typeKey, isShortage) {
     : '파란색 격자는 두 LISA 결과가 겹치는 격자입니다. 군집 전체가 아니라 겹치는 격자만 표시합니다.';
 }
 
-function clearGridFocus({ returnFocus = false } = {}) {
+function clearGridFocus({ returnFocus = false, keepView = false } = {}) {
   if (!focusedGridIds.length) return;
   const returnTarget = focusedButton;
   for (const id of focusedGridIds) gridShapes.get(id)?.classList.remove('grid-cell--rank-focus');
   document.querySelectorAll('.lodging-grid-focus-button').forEach((button) => button.setAttribute('aria-pressed', 'false'));
-  if (currentSvg && originalViewBox) currentSvg.setAttribute('viewBox', originalViewBox);
+  if (!keepView && currentSvg && originalViewBox) currentSvg.setAttribute('viewBox', originalViewBox);
   focusedGridIds = [];
   originalViewBox = null;
   focusedButton = null;
@@ -388,13 +388,13 @@ document.addEventListener('click', (event) => {
   if (target?.closest('.lodging-grid-focus-button, .lodging-ranking-tabs')) return;
   const clickedCell = target?.closest('.grid-cell');
   if (clickedCell && focusedGridIds.includes(clickedCell.dataset.cell)) return;
-  clearGridFocus();
+  clearGridFocus({ keepView: true });
 });
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !focusedGridIds.length) return;
   event.preventDefault();
-  clearGridFocus({ returnFocus: true });
+  clearGridFocus({ returnFocus: true, keepView: true });
 });
 
 syncTypeSwitches();

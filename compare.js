@@ -263,7 +263,7 @@ function renderRankings() {
 function focusRegion(region, button) {
   const svg = gridMapElement.querySelector('svg');
   const shapes = [...gridShapes.values()];
-  const regionGridIds = new Set(region.gridIds);
+  const regionGridIds = new Set([region.id]);
   const regionShapes = shapes.filter((shape) => regionGridIds.has(shape.dataset.cell));
   if (!svg || !regionShapes.length) return;
 

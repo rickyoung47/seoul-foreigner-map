@@ -15,5 +15,7 @@
 .dashboard-list__title.text-highlight{width:fit-content;max-width:100%}
 .all-pages-nav strong{display:inline;background-image:linear-gradient(var(--blue-highlight),var(--blue-highlight));background-repeat:no-repeat;background-position:left bottom;background-size:0% 86%;transition:background-size .85s cubic-bezier(.22,.61,.36,1)}
 .all-pages-nav a:hover strong,.all-pages-nav a:focus-visible strong{background-size:100% 86%}
+.all-pages-nav a:hover,.all-pages-nav a[aria-current=page]{border-color:transparent;background:transparent}
+.intro-page .all-pages-nav a:hover{background:transparent;color:#111}
 @media(max-width:700px){.page-nav-row{gap:7px}}
 @media(prefers-reduced-motion:reduce){.all-pages-nav strong{transition:none}}

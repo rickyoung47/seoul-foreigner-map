@@ -12,7 +12,6 @@ let gridCellCount = 0;
 let gridMapSvg = null;
 let gridMapGeometry = null;
 let activeRegionIds = null;
-let originalRegionViewBox = null;
 let activeRegionButton = null;
 let nightHighHighIds = new Set();
 let tourismHighHighIds = new Set();
@@ -326,7 +325,6 @@ function focusRegion(region, selectedButton) {
   const regionShapes = shapes.filter((shape) => shape.localName === 'rect' && ids.has(shape.dataset.cell));
   if (!regionShapes.length) return;
 
-  if (!activeRegionIds) originalRegionViewBox = gridMapSvg.getAttribute('viewBox');
   activeRegionIds = ids;
   activeRegionButton = selectedButton;
 
@@ -377,9 +375,7 @@ function clearRegionFocus({ returnFocus = false } = {}) {
     shape.classList.remove('grid-cell--region-highlight', 'grid-cell--region-muted');
   });
   document.querySelectorAll('.hotspot-region-button').forEach((button) => button.setAttribute('aria-pressed', 'false'));
-  if (originalRegionViewBox) gridMapSvg.setAttribute('viewBox', originalRegionViewBox);
   activeRegionIds = null;
-  originalRegionViewBox = null;
   activeRegionButton = null;
   document.querySelector('.cluster-map-wrap')?.dispatchEvent(new Event('mapviewchange'));
   if (returnFocus && returnTarget?.isConnected) returnTarget.focus({ preventScroll: true });
