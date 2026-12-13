@@ -8,7 +8,7 @@
     <title>대시보드</title>
     <link rel="stylesheet" href="styles.css?v=1" />
     <link rel="stylesheet" href="journey.css?v=20261212-1" />
-    <link rel="stylesheet" href="dashboard.css?v=6" />
+    <link rel="stylesheet" href="dashboard.css?v=7" />
     <link rel="stylesheet" href="map-loading.css?v=2" />
     <link rel="stylesheet" href="page-transition.css?v=1" />
     <link rel="stylesheet" href="site-identity.css?v=3" />
@@ -44,26 +44,19 @@
       </section>
 
       <section class="dashboard-section" aria-labelledby="dashboard-comparison-title">
-        <header class="dashboard-section__header"><div><span>02 · 숙박·관광 비교</span><h2 id="dashboard-comparison-title"><span class="text-highlight" tabindex="0">숙박 위주와 관광 위주의 상위 격자</span></h2><p>숙박 위주는 주간인구, 관광 위주는 야간인구 막대를 표시합니다. 두 목록에 공통으로 포함된 지역은 인구 막대를 생략합니다.</p></div><a href="compare.html">2페이지 보기 <span aria-hidden="true">↗</span></a></header>
+        <header class="dashboard-section__header"><div><span>02 · 숙박·관광 비교</span><h2 id="dashboard-comparison-title"><span class="text-highlight" tabindex="0">숙박 위주와 관광 위주의 상위 격자</span></h2><p>숙박 위주는 야간인구, 관광 위주는 주간인구 막대를 표시합니다. 공통 상위 지역명은 파란색으로 강조합니다.</p></div><a href="compare.html">2페이지 보기 <span aria-hidden="true">↗</span></a></header>
         <div class="dashboard-columns">
           <section class="dashboard-subsection" aria-labelledby="dashboard-sleep-title">
             <h3 id="dashboard-sleep-title">숙박 위주</h3>
-            <p class="dashboard-note">주간인구 (14시 월평균)</p>
+            <p class="dashboard-note">야간인구 (04시 월평균)</p>
             <ol id="dashboard-sleep-night-list" class="dashboard-list dashboard-list--compact dashboard-list--population-bars" aria-live="polite"><li class="dashboard-list__empty">자료를 불러오는 중입니다.</li></ol>
           </section>
           <section class="dashboard-subsection" aria-labelledby="dashboard-tour-title">
             <h3 id="dashboard-tour-title">관광 위주</h3>
-            <p class="dashboard-note">야간인구 (04시 월평균)</p>
+            <p class="dashboard-note">주간인구 (14시 월평균)</p>
             <ol id="dashboard-tour-day-list" class="dashboard-list dashboard-list--compact dashboard-list--population-bars" aria-live="polite"><li class="dashboard-list__empty">자료를 불러오는 중입니다.</li></ol>
           </section>
         </div>
-        <div class="dashboard-ranking-tabs dashboard-overlap-tabs" role="tablist" aria-label="두 목록 공통 상위 지역">
-          <button id="dashboard-overlap-toggle" type="button" role="tab" aria-selected="false" aria-expanded="false" aria-controls="dashboard-overlap-panel">두 목록 공통 상위 지역</button>
-        </div>
-        <section id="dashboard-overlap-panel" class="dashboard-overlap-panel" role="tabpanel" aria-label="두 목록 공통 상위 지역" hidden>
-          <p id="dashboard-overlap-count" class="dashboard-count">숙박 위주와 관광 위주 목록에 모두 포함된 지역입니다.</p>
-          <ol id="dashboard-overlap-list" class="dashboard-list dashboard-list--compact dashboard-list--population-bars" aria-live="polite"><li class="dashboard-list__empty">자료를 불러오는 중입니다.</li></ol>
-        </section>
       </section>
 
       <section class="dashboard-section" aria-labelledby="dashboard-hotspot-title">
@@ -124,7 +117,7 @@
       </div>
     </div>
     <nav class="page-arrows page-arrows--previous" aria-label="페이지 이동"><a href="lodging.html" aria-label="이전 페이지: 숙박업 분포 비교" title="이전 페이지">←</a></nav>
-    <script src="dashboard.js?v=10"></script>
+    <script src="dashboard.js?v=11"></script>
     <script src="navigation.js?v=7"></script>
   </body>
 </html>

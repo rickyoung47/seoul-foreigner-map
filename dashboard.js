@@ -119,22 +119,16 @@ function renderPopulationBarList(list, rows, options = {}) {
     const title = document.createElement('strong');
     title.className = 'dashboard-list__title';
     title.textContent = row.district || primaryDistrict(row.id);
-    if (commonRegionKeys.has(row.regionKey)) {
-      const badge = document.createElement('span');
-      badge.className = 'dashboard-list__common-badge';
-      badge.textContent = '공통 상위 지역';
-      item.append(title, badge);
-    } else {
-      const bars = document.createElement('div');
-      bars.className = 'dashboard-population-bars';
-      if (metric === 'both' || metric === 'day') {
-        bars.append(createPopulationBar('주간', row.day, maxDay, options.dayTooltipLabel ?? '주간인구', 'day'));
-      }
-      if (metric === 'both' || metric === 'night') {
-        bars.append(createPopulationBar('야간', row.night, maxNight, options.nightTooltipLabel ?? '야간인구', 'night'));
-      }
-      item.append(title, bars);
+    if (commonRegionKeys.has(row.regionKey)) title.classList.add('dashboard-list__title--common');
+    const bars = document.createElement('div');
+    bars.className = 'dashboard-population-bars';
+    if (metric === 'both' || metric === 'day') {
+      bars.append(createPopulationBar('주간', row.day, maxDay, options.dayTooltipLabel ?? '주간인구', 'day'));
     }
+    if (metric === 'both' || metric === 'night') {
+      bars.append(createPopulationBar('야간', row.night, maxNight, options.nightTooltipLabel ?? '야간인구', 'night'));
+    }
+    item.append(title, bars);
     list.append(item);
   }
 }
@@ -190,7 +184,7 @@ function renderAccommodationComparison() {
     lodgingTop,
     {
       limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
-      metric: 'day', commonRegionKeys,
+      metric: 'night', commonRegionKeys,
       dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
     },
   );
@@ -199,7 +193,7 @@ function renderAccommodationComparison() {
     tourismTop,
     {
       limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
-      metric: 'night', commonRegionKeys,
+      metric: 'day', commonRegionKeys,
       dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
     },
   );
@@ -217,17 +211,6 @@ function renderAccommodationComparison() {
     overlapSentence.textContent = `숙박 상위 10곳과 관광 상위 10곳 중 겹치는 곳은 ${sharedNames.join(', ')} ${sharedNames.length}곳뿐입니다.`;
   }
   if (overlapNames) overlapNames.textContent = sharedNames.join(', ');
-  const sharedCount = document.querySelector('#dashboard-overlap-count');
-  if (sharedCount) sharedCount.textContent = '두 목록 공통 지역 ' + dashboardNumber.format(sharedRegions.length) + '곳';
-  renderPopulationBarList(
-    document.querySelector('#dashboard-overlap-list'),
-    sharedRegions,
-    {
-      limit: 10, preUnique: true, maxDay: sharedMaxDay, maxNight: sharedMaxNight,
-      metric: 'none', commonRegionKeys,
-      dayTooltipLabel: '주간인구 (14시 월평균)', nightTooltipLabel: '야간인구 (04시 월평균)',
-    },
-  );
 }
 
 function renderHotspotRegions(analysis, attractionsData) {
@@ -398,17 +381,6 @@ for (const tab of document.querySelectorAll('[data-dashboard-lodging-type]')) {
   });
 }
 
-const overlapToggle = document.querySelector('#dashboard-overlap-toggle');
-const overlapPanel = document.querySelector('#dashboard-overlap-panel');
-if (overlapToggle && overlapPanel) {
-  overlapToggle.addEventListener('click', () => {
-    const expanded = overlapToggle.getAttribute('aria-expanded') !== 'true';
-    overlapToggle.setAttribute('aria-expanded', String(expanded));
-    overlapToggle.setAttribute('aria-selected', String(expanded));
-    overlapPanel.hidden = !expanded;
-  });
-}
-
 async function loadDashboard() {
   try {
     const paths = [
@@ -433,7 +405,7 @@ async function loadDashboard() {
     renderLodgingRankings();
   } catch (error) {
     console.error(error);
-    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
+    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
     for (const selector of ['#dashboard-summary-sleep', '#dashboard-summary-tour', '#dashboard-summary-overlap-names']) {

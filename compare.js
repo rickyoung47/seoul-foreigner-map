@@ -210,22 +210,14 @@ function createRankingButton(region, rank, { metric, maxDay, maxNight, commonReg
   const name = document.createElement('strong');
   name.className = 'comparison-region-name';
   name.textContent = region.district;
+  if (isCommon) name.classList.add('comparison-region-name--common');
   button.append(rankLabel, name);
-
-  if (isCommon) {
-    const badge = document.createElement('span');
-    badge.className = 'comparison-region-common';
-    badge.textContent = '공통 상위 지역';
-    button.append(badge);
-    button.setAttribute('aria-label', `${rank}위 ${region.district}, 숙박·관광 공통 상위 지역. 지도에서 해당 지역 보기.`);
-  } else {
-    const isDay = metric === 'day';
-    const label = isDay ? '주간' : '야간';
-    const value = isDay ? region.daytimeAverage : region.dawnAverage;
-    const maxValue = isDay ? maxDay : maxNight;
-    button.append(createPopulationBar(label, value, maxValue, metric));
-    button.setAttribute('aria-label', `${rank}위 ${region.district}, ${label}인구 ${formatAverage(value)}. 지도에서 해당 지역 보기.`);
-  }
+  const isDay = metric === 'day';
+  const label = isDay ? '주간' : '야간';
+  const value = isDay ? region.daytimeAverage : region.dawnAverage;
+  const maxValue = isDay ? maxDay : maxNight;
+  button.append(createPopulationBar(label, value, maxValue, metric));
+  button.setAttribute('aria-label', `${rank}위 ${region.district}, ${label}인구 ${formatAverage(value)}${isCommon ? ', 숙박·관광 공통 상위 지역' : ''}. 지도에서 해당 지역 보기.`);
 
   button.addEventListener('click', () => focusRegion(region, button));
   item.append(button);
@@ -261,10 +253,10 @@ function renderRankings() {
     return item;
   };
   sleepingList.replaceChildren(...(sleepingTop.length
-    ? sleepingTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'day', maxDay, maxNight, commonRegionKeys }))
+    ? sleepingTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'night', maxDay, maxNight, commonRegionKeys }))
     : [renderEmpty('숙박 위주 격자 자료가 없습니다.')]));
   touringList.replaceChildren(...(touringTop.length
-    ? touringTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'night', maxDay, maxNight, commonRegionKeys }))
+    ? touringTop.map((region, index) => createRankingButton(region, index + 1, { metric: 'day', maxDay, maxNight, commonRegionKeys }))
     : [renderEmpty('관광 위주 격자 자료가 없습니다.')]));
 }
 
