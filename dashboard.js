@@ -418,9 +418,15 @@ async function loadDashboard() {
     renderLodgingRankings();
   } catch (error) {
     console.error(error);
-    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-summary-sleep', '#dashboard-summary-tour', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
+    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
+    for (const selector of ['#dashboard-summary-sleep', '#dashboard-summary-tour', '#dashboard-summary-overlap-names']) {
+      const summary = document.querySelector(selector);
+      if (summary) summary.textContent = '요약 자료를 불러오지 못했습니다.';
+    }
+    const overlapSentence = document.querySelector('#dashboard-summary-overlap-sentence');
+    if (overlapSentence) overlapSentence.textContent = '겹치는 상위 지역을 계산하지 못했습니다.';
   } finally {
     const remaining = Math.max(0, 320 - (Date.now() - dashboardLoadingStartedAt));
     window.setTimeout(() => {
