@@ -189,8 +189,20 @@ function renderAccommodationComparison() {
     },
   );
 
+  const summarySleep = document.querySelector('#dashboard-summary-sleep');
+  const summaryTour = document.querySelector('#dashboard-summary-tour');
+  if (summarySleep) summarySleep.textContent = lodgingTop.map((row) => row.district).join(', ');
+  if (summaryTour) summaryTour.textContent = tourismTop.map((row) => row.district).join(', ');
+
   const tourismRegionKeys = new Set(tourismTop.map((row) => row.regionKey));
   const sharedRegions = lodgingTop.filter((row) => tourismRegionKeys.has(row.regionKey));
+  const sharedNames = sharedRegions.map((row) => row.district);
+  const overlapSentence = document.querySelector('#dashboard-summary-overlap-sentence');
+  const overlapNames = document.querySelector('#dashboard-summary-overlap-names');
+  if (overlapSentence) {
+    overlapSentence.textContent = `숙박 상위 10곳과 관광 상위 10곳 중 겹치는 곳은 ${sharedNames.join(', ')} ${sharedNames.length}곳뿐입니다.`;
+  }
+  if (overlapNames) overlapNames.textContent = sharedNames.join(', ');
   const sharedCount = document.querySelector('#dashboard-overlap-count');
   if (sharedCount) sharedCount.textContent = '두 목록 공통 지역 ' + dashboardNumber.format(sharedRegions.length) + '곳';
   renderPopulationBarList(
@@ -406,7 +418,7 @@ async function loadDashboard() {
     renderLodgingRankings();
   } catch (error) {
     console.error(error);
-    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
+    for (const selector of ['#dashboard-population-list', '#dashboard-sleep-night-list', '#dashboard-tour-day-list', '#dashboard-overlap-list', '#dashboard-summary-sleep', '#dashboard-summary-tour', '#dashboard-hotspot-list', '#dashboard-ratio-list', '#dashboard-high-night-list']) {
       addEmptyMessage(document.querySelector(selector), '요약 자료를 불러오지 못했습니다.');
     }
   } finally {
